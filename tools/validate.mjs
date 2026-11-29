@@ -12,7 +12,7 @@ const root=resolve(process.env.SITE_ROOT||'public'),issues=[],knownBroken=new Se
 const publishedRoutes=inventory.routes.filter(r=>!EXCLUDED_ROUTES.has(r.path));
 const routes=new Set([...publishedRoutes,...POLICY_ROUTES].map(r=>r.path));routes.add('/staff/');
 const sitemapRoutes=[...publishedRoutes,...POLICY_ROUTES];
-if(sitemapRoutes.length!==12||new Set(sitemapRoutes.map(r=>r.path)).size!==12)issues.push({path:'/sitemap.xml',error:'Published sitemap route inventory must contain exactly 12 unique pages'});
+if(sitemapRoutes.length!==10||new Set(sitemapRoutes.map(r=>r.path)).size!==10)issues.push({path:'/sitemap.xml',error:'Published sitemap route inventory must contain exactly 10 unique pages'});
 if(sitemapRoutes.some(r=>!r.path.startsWith('/')||r.path.includes('?')||r.path.includes('#')))issues.push({path:'/sitemap.xml',error:'Published sitemap route contains an invalid path'});
 const normalize=s=>s.replace(/\s+/g,' ').trim();
 const REMOVED_HOME_PLEDGE_URL='https://slopestohope.rallyup.com/slopestohope/Campaign/Details';
@@ -52,16 +52,6 @@ for(const r of publishedRoutes){
    const expectedBodyText=normalize(r.bodyText.replace(approvedHeading+approvedParagraph,''));
    bodyText=normalize(bodyText.replace(approvedHeading,''));
    if(bodyText!==expectedBodyText)issues.push({path:r.path,error:'Approved COO Summit visible-content adaptation changed'});
- } else if(r.path==='/faq/') {
-   const faq=d.querySelector('[data-elementor-id="3827"]');
-   if(!faq)issues.push({path:r.path,error:'FAQ content container missing'});
-   else {
-    const hiddenText=faq.querySelectorAll('.screen-reader-text');
-    const hiddenHeading=faq.querySelector(':scope > h1.screen-reader-text');
-    if(hiddenText.length!==1||!hiddenHeading||normalize(hiddenHeading.textContent)!=='FAQ')issues.push({path:r.path,error:'FAQ accessibility heading changed'});
-    else hiddenHeading.remove();
-    if(normalize(faq.textContent)!=='F.A.Q.For questions about Slopes to Hope, please contact us.')issues.push({path:r.path,error:'Approved legacy-content adaptation changed'});
-   }
  } else if(bodyText!==(r.path==='/'?normalize(r.bodyText.replace('Pledge-per-Pound','')):r.bodyText))issues.push({path:r.path,error:'Source wording changed'});
  for(const a of d.querySelectorAll('a[href]')){
   const u=new URL(a.href);if(u.origin!=='https://slopestohope.org'||a.getAttribute('href').startsWith('#'))continue;

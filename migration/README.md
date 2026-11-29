@@ -6,7 +6,7 @@ Updated September 20, 2026. This supersedes the [September 11 checkpoint](histor
 
 `public/` is the maintained source tree. `tools/validate.mjs` checks captured wording, links, assets, legacy-residue exclusions, metadata, exact HubSpot embeds, consent wiring, and accessibility invariants. `tools/build.mjs` copies public to out and generates sitemap.xml and robots.txt. Pages publishes only out.
 
-The 11 pages are Home, Contact Us, Our Story, FAQ, Donors, Team, Gallery, Partners, COO Summit 2026, Privacy Policy, and Terms of Service. /staff/ uses an HTML browser redirect, not a server-side 301. Retired archives, GiveWP pages, policy shells, and the empty Volunteer page remain excluded.
+The 9 captured pages are Home, Contact Us, Our Story, Team, Gallery, Partners, COO Summit 2026, Privacy Policy, and Terms of Service. FAQ and Donors were retired in November 2026 (nothing linked to them); /faq/ and /donors/ are now noindex redirects to the homepage. /staff/ uses an HTML browser redirect, not a server-side 301. Retired archives, GiveWP pages, policy shells, and the empty Volunteer page remain excluded.
 
 Original Elementor/BuddyX runtimes and mirrored media preserve presentation. Approved .org changes include the hero, Candid integration, Partners and FAQ cleanup, policies, analytics behavior, exact form embeds, and COO page. Blind recapture of .com can overwrite these changes.
 

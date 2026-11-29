@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {serve} from './serve.mjs';
 const root=resolve('.migration-cache/rollback-baseline');
 const out=resolve(root,'out'),source=resolve(root,'public');
-const routes=['/','/contact-us/','/our-story/','/faq/','/donors/','/team/','/gallery/','/partners/','/coosummit26/','/privacy-policy/','/terms-of-service/'];
+const routes=['/','/contact-us/','/our-story/','/team/','/gallery/','/partners/','/coosummit26/','/privacy-policy/','/terms-of-service/'];
 const server=await serve(out);
 const base='http://127.0.0.1:'+server.address().port;
 const checks=[];
