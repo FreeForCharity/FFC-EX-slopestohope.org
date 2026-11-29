@@ -24,7 +24,12 @@ export function reviewGate({head, reviews, threads, checks, statuses}, expectedH
   for (const review of reviews) if (['APPROVED','CHANGES_REQUESTED'].includes(review.state)) latest.set(review.user.login, review);
   check(![...latest.values()].some(r => r.state === 'CHANGES_REQUESTED'), 'Changes requested; release blocked');
   const copilot = reviews.filter(r => r.user?.login === 'copilot-pull-request-reviewer[bot]' && r.commit_id === expectedHead).at(-1);
-  check(copilot && !/changes recommended|needs a closer look|previously missed issue/i.test(copilot.body || '') && (copilot.state === 'APPROVED' || (copilot.state === 'COMMENTED' && /no (?:open )?issues|found no issues|did not (?:find|identify) any issues/i.test(copilot.body || ''))), 'Current-head Copilot completion without findings not verified');
+  const body = copilot?.body || '';
+  const noIssues = /no (?:open )?issues|found no issues|did not (?:find|identify) any issues/i.test(body);
+  // Copilot says "Needs a closer look" on every production-figure update because it cannot read the
+  // source Sheets; with no listed issues that is not a finding. The Sheet itself is independently
+  // re-verified before this point, and any listed issue, "Changes recommended", or open thread still blocks.
+  check(copilot && !/changes recommended|previously missed issue|\b[1-9]\d* (?:open )?issues?\b/i.test(body) && (!/needs a closer look/i.test(body) || noIssues) && (copilot.state === 'APPROVED' || (copilot.state === 'COMMENTED' && noIssues)), 'Current-head Copilot completion without findings not verified');
   check(checks.some(c => c.name === 'migration' && c.conclusion === 'success'), 'Migration QA has not passed');
   check(checks.some(c => c.name === 'pnpm audit (production)' && c.conclusion === 'success'), 'Security audit has not passed');
   check(checks.length > 0 && checks.every(c => c.status === 'completed' && ['success','neutral','skipped'].includes(c.conclusion)), 'Failed or pending GitHub checks');

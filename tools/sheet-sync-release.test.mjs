@@ -14,6 +14,9 @@ test('release requires current-head Copilot, resolved findings, QA, statuses, an
     {...pass,head:'changed'}, {...pass,reviews:[]},
     {...pass,reviews:[{...pass.reviews[0],commit_id:'old'}]},
     {...pass,reviews:[{...pass.reviews[0],body:'Found 1 issue'}]},
+    {...pass,reviews:[{...pass.reviews[0],body:'### Needs a closer look\n1 open issue'}]},
+    {...pass,reviews:[{...pass.reviews[0],body:'### Needs a closer look\nSource unavailable.'}]},
+    {...pass,reviews:[{...pass.reviews[0],body:'### Changes recommended\nNo open issues'}]},
     {...pass,reviews:[{...pass.reviews[0],user:{login:'ordinary-copilot-user'}}]},
     {...pass,threads:[{isResolved:false}]},
     {...pass,checks:[{name:'migration',status:'completed',conclusion:'failure'}]},
@@ -22,6 +25,7 @@ test('release requires current-head Copilot, resolved findings, QA, statuses, an
     {...pass,reviews:[...pass.reviews,{user:{login:'human'},state:'CHANGES_REQUESTED'},{user:{login:'human'},state:'COMMENTED'}]}
   ]) assert.throws(()=>reviewGate(bad,'abc'));
   assert.equal(reviewGate({...pass,reviews:[...pass.reviews,{user:{login:'human'},state:'CHANGES_REQUESTED'},{user:{login:'human'},state:'APPROVED'}]},'abc'),true);
+  assert.equal(reviewGate({...pass,reviews:[{...pass.reviews[0],body:'### 🔵 Needs a closer look\n\nSource Sheets unavailable for review.\n\n**No open issues** 🎉'}]},'abc'),true);
 });
 test('source freshness prevents a stale proposal being queued',()=>{
   const a={fy27:5943.2,lifetime:26798.6,fundraising:9123.03,count:48,percent:'29.72'};
