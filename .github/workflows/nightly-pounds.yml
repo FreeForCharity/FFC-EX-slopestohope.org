@@ -80,7 +80,7 @@ jobs:
       - name: Verify the live homepage on an unchanged run
         if: steps.prepare.outputs.changed == 'false'
         run: node tools/verify-live-impact.mjs
-      - name: Wait for current-head Copilot, resolved findings, and successful GitHub QA
+      - name: Wait for successful GitHub QA (Copilot review is advisory)
         if: steps.prepare.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.STH_SYNC_GH_TOKEN }}
