@@ -19,17 +19,13 @@ export function pendingSyncPRs(prs) {
 }
 export function reviewGate({head, reviews, threads, checks, statuses}, expectedHead) {
   check(head === expectedHead, 'PR changed after validation');
-  check(!threads.some(thread => !thread.isResolved), 'Unresolved review findings block release');
   const latest = new Map();
   for (const review of reviews) if (['APPROVED','CHANGES_REQUESTED'].includes(review.state)) latest.set(review.user.login, review);
   check(![...latest.values()].some(r => r.state === 'CHANGES_REQUESTED'), 'Changes requested; release blocked');
-  const copilot = reviews.filter(r => r.user?.login === 'copilot-pull-request-reviewer[bot]' && r.commit_id === expectedHead).at(-1);
-  const body = copilot?.body || '';
-  const noIssues = /no (?:open )?issues|found no issues|did not (?:find|identify) any issues/i.test(body);
-  // Copilot says "Needs a closer look" on every production-figure update because it cannot read the
-  // source Sheets; with no listed issues that is not a finding. The Sheet itself is independently
-  // re-verified before this point, and any listed issue, "Changes recommended", or open thread still blocks.
-  check(copilot && !/changes recommended|previously missed issue|\b[1-9]\d* (?:open )?issues?\b/i.test(body) && (!/needs a closer look/i.test(body) || noIssues) && (copilot.state === 'APPROVED' || (copilot.state === 'COMMENTED' && noIssues)), 'Current-head Copilot completion without findings not verified');
+  // Drew Roberts decision, Nov 29 2026: the Storage Unit - Inventory Sheet is the authority for these
+  // figures, so no reviewer sign-off is required. Copilot's review and comments are advisory only.
+  // Totals are re-verified against the Sheet, the diff is limited to the allowed files, and site QA,
+  // the security audit, and commit statuses must all pass. A person explicitly requesting changes still blocks.
   check(checks.some(c => c.name === 'migration' && c.conclusion === 'success'), 'Migration QA has not passed');
   check(checks.some(c => c.name === 'pnpm audit (production)' && c.conclusion === 'success'), 'Security audit has not passed');
   check(checks.length > 0 && checks.every(c => c.status === 'completed' && ['success','neutral','skipped'].includes(c.conclusion)), 'Failed or pending GitHub checks');
@@ -119,7 +115,7 @@ async function waitReviews() {
   while (Date.now()<deadline) {
     const current = snapshot(state.number);
     try { reviewGate(current,state.head); return; } catch (error) { last = error.message; }
-    if (current.head !== state.head || current.threads.some(t=>!t.isResolved) || current.checks.some(c=>['failure','cancelled','timed_out','action_required'].includes(c.conclusion))) throw new Error(last);
+    if (current.head !== state.head || current.checks.some(c=>['failure','cancelled','timed_out','action_required'].includes(c.conclusion))) throw new Error(last);
     await new Promise(resolve=>setTimeout(resolve,30000));
   }
   throw new Error(last);
