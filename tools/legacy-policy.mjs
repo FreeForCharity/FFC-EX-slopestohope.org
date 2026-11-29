@@ -23,6 +23,9 @@ export const EXCLUDED_ORPHANED_ROUTES = new Set([
   '/tag/tenmile/',
   '/tag/toastmasters/',
   '/volunteer/',
+  // Retired Nov 2026: unlinked leftovers from the old WordPress site; public/ keeps noindex redirects to the homepage.
+  '/faq/',
+  '/donors/',
 ]);
 export const EXCLUDED_ROUTES = new Set([
   ...EXCLUDED_LEGACY_ROUTES,
