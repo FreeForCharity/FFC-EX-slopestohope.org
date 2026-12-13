@@ -143,7 +143,7 @@ jobs:
               return;
             }
             const body = [
-              'Some pictures on slopestohope.org are being served empty or cut short, so visitors may see blank pictures.',
+              '@drewrobertssth Some pictures on slopestohope.org are being served empty or cut short, so visitors may see blank pictures.',
               'An automatic re-publish was tried (or had already been tried in the last 3 hours) and did not fix it.',
               '',
               `Run (lists each affected picture): ${runUrl}`,
@@ -153,6 +153,6 @@ jobs:
             if (existing) {
               await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
             } else {
-              await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: 'Pictures not loading on the live site', body });
+              await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: 'Pictures not loading on the live site', body, assignees: ['drewrobertssth'] });
             }
             core.setFailed('Pictures are still broken on the live site.');

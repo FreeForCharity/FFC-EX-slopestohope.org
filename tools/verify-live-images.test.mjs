@@ -37,4 +37,5 @@ test('workflow republishes at most once and alerts when pictures stay broken',()
   assert.match(wf,/gh workflow run deploy\.yml/);
   assert.match(wf,/github-actions\[bot\]/);
   assert.match(wf,/sth-live-picture-check/);
+  assert.match(wf,/@drewrobertssth/);
 });
