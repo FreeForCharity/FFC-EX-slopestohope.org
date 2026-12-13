@@ -5,7 +5,7 @@
 //
 // Every request here carries a unique query string, so it always reaches
 // GitHub's copy and never stores anything under the URLs visitors use.
-import {readFile,stat,appendFile} from 'node:fs/promises';
+import {stat,appendFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {JSDOM,VirtualConsole} from 'jsdom';
 
@@ -23,13 +23,15 @@ export function collectImageUrls(html,pageUrl){
     add(el.getAttribute('src'));
     for(const part of (el.getAttribute('srcset')||'').split(','))add(part.trim().split(/\s+/)[0]);
   }
+  // Full-size originals opened by gallery/lightbox links.
+  for(const a of document.querySelectorAll('a[href]'))add(a.getAttribute('href'));
   return [...urls].sort();
 }
 
 export function judge({status,bytes,expectedBytes}){
   if(status!==200)return `HTTP ${status}`;
   if(bytes===0)return 'empty file (0 bytes)';
-  if(expectedBytes&&bytes<expectedBytes*0.9)return `truncated (${bytes} of ${expectedBytes} bytes)`;
+  if(expectedBytes&&bytes!==expectedBytes)return `wrong size (${bytes} bytes served, ${expectedBytes} expected)`;
   return null;
 }
 
@@ -41,7 +43,7 @@ async function fetchFresh(fetchImpl,url,tag){
   const u=new URL(url);u.searchParams.set('sth-img-check',`${Date.now()}-${tag}`);
   const r=await fetchImpl(u,{headers:{'user-agent':'STH-Image-Check/1.0 (+gh-actions)','cache-control':'no-cache'},signal:AbortSignal.timeout(20000)});
   const body=await r.arrayBuffer();
-  return {status:r.status,bytes:body.byteLength,text:()=>new TextDecoder().decode(body)};
+  return {status:r.status,bytes:body.byteLength,finalUrl:r.url||String(u),text:()=>new TextDecoder().decode(body)};
 }
 
 export async function checkSite({base='https://slopestohope.org',routes,localRoot='public',fetchImpl=fetch,concurrency=4}={}){
@@ -51,7 +53,11 @@ export async function checkSite({base='https://slopestohope.org',routes,localRoo
     let page;
     try{page=await fetchFresh(fetchImpl,pageUrl,'page');}catch(e){pages.push({url:pageUrl,problem:`request failed (${e.message})`});continue;}
     if(page.status!==200||page.bytes===0){pages.push({url:pageUrl,problem:judge({status:page.status,bytes:page.bytes})||'empty page'});continue;}
-    for(const img of collectImageUrls(page.text(),pageUrl))if(!images.has(img))images.set(img,route);
+    // QR short links redirect off-site; only pictures on our own pages are checked.
+    const finalUrl=new URL(page.finalUrl);
+    if(finalUrl.origin!==new URL(base).origin)continue;
+    finalUrl.search='';
+    for(const img of collectImageUrls(page.text(),finalUrl.href))if(!images.has(img))images.set(img,route);
   }
   const queue=[...images.keys()],problems=[];
   let n=0;
@@ -70,15 +76,15 @@ export async function checkSite({base='https://slopestohope.org',routes,localRoo
   return {pagesChecked:routes.length,imagesChecked:images.size,pageProblems:pages,imageProblems:problems.sort((a,b)=>a.url.localeCompare(b.url))};
 }
 
-async function routesFromInventory(){
-  const {EXCLUDED_ROUTES}=await import('./legacy-policy.mjs');
-  const {POLICY_ROUTES}=await import('./release-policy.mjs');
-  const inventory=JSON.parse(await readFile('migration/inventory.json','utf8'));
-  return [...new Set([...inventory.routes.filter(r=>!EXCLUDED_ROUTES.has(r.path)),...POLICY_ROUTES].map(r=>r.path))];
+// Every page the build publishes: tools/build.mjs copies all of public/.
+async function publishedRoutes(root='public'){
+  const {glob}=await import('glob');
+  const files=await glob('**/index.html',{cwd:root,nodir:true,posix:true});
+  return files.map(f=>'/'+f.replace(/index\.html$/,'')).sort();
 }
 
 if(process.argv[1]?.endsWith('verify-live-images.mjs')){
-  const result=await checkSite({base:process.env.SITE_URL||'https://slopestohope.org',routes:await routesFromInventory()});
+  const result=await checkSite({base:process.env.SITE_URL||'https://slopestohope.org',routes:await publishedRoutes()});
   const bad=result.pageProblems.length+result.imageProblems.length;
   console.log(`Checked ${result.pagesChecked} pages and ${result.imagesChecked} picture files: ${bad} problem(s).`);
   for(const p of result.pageProblems)console.log(`::error::Page ${p.url}: ${p.problem}`);
