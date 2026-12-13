@@ -611,11 +611,11 @@ jobs:
 
           if [ -n "$existing" ]; then
             gh api "repos/${REPO}/issues/${existing}/comments" --method POST \
-              -f body="🔴 Still failing: run [${GITHUB_RUN_NUMBER}](${RUN_URL}) (${GITHUB_EVENT_NAME})" >/dev/null
+              -f body="@drewrobertssth 🔴 Still failing: run [${GITHUB_RUN_NUMBER}](${RUN_URL}) (${GITHUB_EVENT_NAME})" >/dev/null
             echo "Commented on existing smoke-failure issue #${existing}"
           else
             body=$(printf '%s\n' \
-              "The Post-Deploy Smoke Test is failing on this repo." \
+              "@drewrobertssth The Post-Deploy Smoke Test is failing on this repo." \
               "" \
               "- **Failing run:** ${RUN_URL} (trigger: ${GITHUB_EVENT_NAME}; mode: ${SMOKE_MODE:-apex} — apex = custom-domain verification, default = pre-cutover deployment check)" \
               "- **Target:** ${URL:-could not be determined (no public/CNAME?)}" \
