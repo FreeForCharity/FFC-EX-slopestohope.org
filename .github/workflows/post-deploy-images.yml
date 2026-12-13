@@ -1,0 +1,157 @@
+name: Post-Deploy Picture Check
+
+# After every production deployment (and once a day), request every picture on
+# every published page straight from GitHub Pages and make sure none comes back
+# empty or cut short. On 2026-12-13 a deployment served some picture files as
+# empty files at random, Cloudflare kept the blank copies, and visitors saw blank
+# pictures until the site was re-published.
+#
+# If a problem is found, this re-publishes the site ONCE and checks again. If the
+# pictures are still broken (or an automatic re-publish already ran in the last
+# 3 hours), the run fails and opens or updates an alert issue.
+
+on:
+  workflow_run:
+    workflows: ['Deploy to GitHub Pages']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '41 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+concurrency:
+  group: live-picture-check
+  cancel-in-progress: false
+
+jobs:
+  pictures:
+    runs-on: ubuntu-24.04
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE_URL: https://slopestohope.org
+    steps:
+      - name: Checkout the deployed revision
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check every published picture
+        id: first
+        continue-on-error: true
+        run: node tools/verify-live-images.mjs
+
+      - name: Decide whether to re-publish
+        id: guard
+        if: steps.first.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          since=$(date -u -d '3 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy.yml/runs?event=workflow_dispatch&per_page=20" \
+            --jq "[.workflow_runs[] | select(.triggering_actor.login == \"github-actions[bot]\" and .created_at >= \"$since\")] | length")
+          echo "Automatic re-publishes in the last 3 hours: $recent"
+          if [ "$recent" -gt 0 ]; then
+            echo "::warning::An automatic re-publish already ran in the last 3 hours; not re-publishing again."
+            echo "republish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "republish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Re-publish the site once and wait for it
+        id: republish
+        if: steps.guard.outputs.republish == 'true'
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+          run_id=""
+          for i in $(seq 1 30); do
+            sleep 10
+            run_id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy.yml/runs?event=workflow_dispatch&per_page=5" \
+              --jq "[.workflow_runs[] | select(.created_at >= \"$start\")][0].id // empty")
+            [ -n "$run_id" ] && break
+          done
+          if [ -z "$run_id" ]; then echo "::error::Could not find the re-publish run"; exit 1; fi
+          echo "Re-publish run: $run_id"
+          while true; do
+            status=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run_id" --jq '.status + " " + (.conclusion // "")')
+            case "$status" in completed*) break;; esac
+            sleep 20
+          done
+          echo "Re-publish finished: $status"
+          case "$status" in "completed success") ;; *) echo "::error::Re-publish did not succeed ($status)"; exit 1;; esac
+          sleep 60
+
+      - name: Check every published picture again
+        id: second
+        if: steps.republish.outcome == 'success'
+        continue-on-error: true
+        run: node tools/verify-live-images.mjs
+
+      - name: Final result
+        id: final
+        run: |
+          if [ "${{ steps.first.outcome }}" = "success" ]; then
+            echo "All pictures are served correctly."; echo "ok=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ steps.second.outcome }}" = "success" ]; then
+            echo "Pictures were broken; re-publishing fixed them."; echo "ok=true" >> "$GITHUB_OUTPUT"; echo "fixed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Pictures are still broken on the live site."; echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open, update or close the picture alert
+        if: always() && steps.final.outputs.ok != ''
+        uses: actions/github-script@v9
+        env:
+          OK: ${{ steps.final.outputs.ok }}
+          FIXED: ${{ steps.final.outputs.fixed }}
+        with:
+          script: |
+            const marker = '<!-- sth-live-picture-check -->';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100,
+            });
+            const existing = issues.find(i => !i.pull_request && (i.body || '').includes(marker));
+            if (process.env.OK === 'true') {
+              if (existing) {
+                await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number,
+                  body: `Pictures are loading correctly again. ${process.env.FIXED === 'true' ? 'An automatic re-publish fixed them. ' : ''}Run: ${runUrl}` });
+                await github.rest.issues.update({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, state: 'closed' });
+              }
+              return;
+            }
+            const body = [
+              'Some pictures on slopestohope.org are being served empty or cut short, so visitors may see blank pictures.',
+              'An automatic re-publish was tried (or had already been tried in the last 3 hours) and did not fix it.',
+              '',
+              `Run (lists each affected picture): ${runUrl}`,
+              '',
+              marker,
+            ].join('\n');
+            if (existing) {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: 'Pictures not loading on the live site', body });
+            }
+            core.setFailed('Pictures are still broken on the live site.');
