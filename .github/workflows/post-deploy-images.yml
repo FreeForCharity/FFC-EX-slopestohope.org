@@ -87,8 +87,8 @@ jobs:
           run_id=""
           for i in $(seq 1 30); do
             sleep 10
-            run_id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy.yml/runs?event=workflow_dispatch&per_page=5" \
-              --jq "[.workflow_runs[] | select(.created_at >= \"$start\")][0].id // empty")
+            run_id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy.yml/runs?event=workflow_dispatch&branch=main&per_page=10" \
+              --jq "[.workflow_runs[] | select(.created_at >= \"$start\" and .head_branch == \"main\" and .triggering_actor.login == \"github-actions[bot]\")] | sort_by(.created_at) | .[0].id // empty")
             [ -n "$run_id" ] && break
           done
           if [ -z "$run_id" ]; then echo "::error::Could not find the re-publish run"; exit 1; fi
@@ -110,6 +110,7 @@ jobs:
 
       - name: Final result
         id: final
+        if: always() && steps.first.outcome != '' && steps.first.outcome != 'skipped'
         run: |
           if [ "${{ steps.first.outcome }}" = "success" ]; then
             echo "All pictures are served correctly."; echo "ok=true" >> "$GITHUB_OUTPUT"
