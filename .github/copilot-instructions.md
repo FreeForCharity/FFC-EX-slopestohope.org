@@ -25,6 +25,7 @@ For every website change:
 
 1. Make the change on its own new branch, starting from `main`.
 2. Merge that branch into `staging` (not `main`), so it shows on the practice copy within a few minutes.
+   Before telling Drew, confirm the "Deploy practice copy (staging)" run for that change finished successfully.
 3. Tell Drew it's ready to review at `https://slopestohope-staging.pages.dev` and what to look at.
 4. Only after Drew says yes: open a pull request from that same branch into `main`. Merging to `main` publishes the live site and needs Drew's explicit approval.
 
@@ -34,6 +35,10 @@ Also:
 - Don't change the staging setup (`.github/workflows/staging-deploy.yml`, `.github/workflows/staging-sync.yml`, `tools/staging-transform.mjs`) unless asked.
 - Don't copy changes from `main` into `staging` by hand; `staging-sync.yml` does it automatically, including the nightly pounds update.
 - Forms on the practice copy are real HubSpot forms; don't submit test entries.
+- Never merge the `staging` branch itself into `main`. Only the approved draft's own branch goes to `main`; staging can hold other drafts, including rejected ones.
+- Don't test donations or payments on the practice copy. Donate buttons lead to the real donation pages.
+- Removing or bringing back a draft on `staging`: follow the "Removing a rejected draft", "Bringing back a rejected draft" and "Separate approvals" sections of `AGENTS.md` exactly (identify the exact commits, show Drew the actual changes, get his yes, `git revert`, build and check other drafts, push normally, confirm the deploy for that commit). Never resolve a conflict by bringing back a removed draft or siding with an older draft.
+- Never force-push, reset or rewrite `staging`. Always fetch the latest `staging` before changing it.
 - Current operational references: `README.md`, `migration/README.md`, `migration/maintenance.md`, `DEPLOYMENT.md`, and `migration/rollback-runbook.md`.
 
 ---

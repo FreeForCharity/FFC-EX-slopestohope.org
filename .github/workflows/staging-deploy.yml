@@ -7,7 +7,8 @@ name: Deploy practice copy (staging)
 # Needs two repository secrets, from the Slopes to Hope Cloudflare account:
 #   CLOUDFLARE_API_TOKEN  - token limited to "Cloudflare Pages: Edit"
 #   CLOUDFLARE_ACCOUNT_ID - that Cloudflare account's ID
-# Until they exist, this workflow skips the upload and says so.
+# If either is missing the workflow fails, so "success" always means the
+# practice copy was actually uploaded.
 
 on:
   push:
@@ -63,8 +64,8 @@ jobs:
           if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Practice copy built but not uploaded: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets."
+            echo "::error::Practice copy NOT uploaded: CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secret is missing."
+            exit 1
           fi
 
       - name: Create the Cloudflare Pages project if it does not exist yet

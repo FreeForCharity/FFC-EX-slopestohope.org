@@ -23,13 +23,29 @@
 
 **The practice copy is unlisted, not password-protected:** anyone with the address can view it. It isn't in search results or linked from anywhere.
 
-**HubSpot forms still work and send real submissions.** Don't submit test entries unless you mean to.
+**HubSpot forms and donations are real.** Don't submit test entries or test donations.
 
 ## Typical use
 
 1. Put a draft change on its own branch.
-2. Merge that branch into `staging` and check it at the practice address.
-3. When it's approved, open a pull request from the draft branch into `main` to make it live.
+2. Merge that branch into `staging`. Wait until the "Deploy practice copy (staging)" run for it has finished successfully, then check it at the practice address.
+3. When it's approved, open a pull request from the draft branch into `main` to make it live. Never merge `staging` itself into `main`.
+
+## Removing a rejected draft
+
+Ask an AI assistant to remove it. It will:
+
+1. Show you exactly what will be undone and wait for your yes.
+2. Undo only that draft on `staging` with a new "undo" commit (`git revert`), after checking that your other drafts still work. If removing it would affect another draft, it stops and asks you.
+3. Confirm the practice copy republished.
+
+`staging` is never force-pushed or rewritten, so an older copy can't silently overwrite a removal. AI assistants must also keep earlier removals when combining changes; full rules are in `AGENTS.md`.
+
+## Bringing back a rejected draft
+
+Ask an AI assistant. With your yes, it undoes the earlier "undo" commit. Do this before approving that draft for the live site, so the practice copy matches.
+
+Each approval is separate: removing a draft, bringing one back, proposing a change for the live site, and putting it live.
 
 ## Setup (one time)
 
