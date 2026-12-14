@@ -1,0 +1,90 @@
+name: Keep practice copy matching live
+
+# Every time the live site (main) changes, including the nightly pounds
+# update, copy those changes into the `staging` branch and republish the
+# practice copy. Drafts already on staging are kept. If a draft conflicts
+# with a live change, nothing is overwritten: an issue is opened instead.
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    - cron: "17 10 * * *" # daily safety net, about 3-4 am Mountain
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: staging-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge live into staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Merge main into staging
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin staging >/dev/null; then
+            git checkout -B staging origin/staging
+          else
+            echo "No staging branch yet: creating it from main"
+            git checkout -B staging origin/main
+          fi
+          if git merge --no-edit origin/main; then
+            if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/staging 2>/dev/null || echo none)" ]; then
+              echo "Staging already includes everything on main"
+            else
+              git push origin staging
+            fi
+            # Republish every time, so a failed or skipped earlier upload is retried.
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort || true
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Republish practice copy
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Pushes made by this workflow do not start other workflows on their
+        # own, so start the staging deploy directly.
+        run: gh workflow run staging-deploy.yml --ref staging
+
+      - name: Report a conflict
+        if: steps.merge.outputs.conflict == 'true'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const marker = '<!-- sth-staging-sync-conflict -->';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              '@drewrobertssth A live change could not be copied into the practice copy because it overlaps a draft on the staging branch. The live site is fine; the practice copy is just behind until this is sorted out.',
+              '',
+              `Run: ${runUrl}`,
+              '',
+              marker,
+            ].join('\n');
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100,
+            });
+            const existing = issues.find(i => !i.pull_request && (i.body || '').includes(marker));
+            if (existing) {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: 'Practice copy could not be updated from live', body });
+            }
+            core.setFailed('Staging merge conflict');
