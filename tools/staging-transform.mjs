@@ -1,0 +1,49 @@
+// Turns a normal build in out/ into the private practice ("staging") copy.
+// Run only by .github/workflows/staging-deploy.yml, after `pnpm run build`.
+// It never runs for the live site, so slopestohope.org's build is unchanged.
+//
+// What it changes in out/:
+//   - removes CNAME, so the copy never claims the slopestohope.org address
+//   - tells search engines to skip every page (robots meta + robots.txt)
+//   - removes sitemap.xml
+//   - replaces the analytics/HubSpot tracking loader with one that loads nothing
+//   - adds a yellow "PRACTICE COPY" bar to the top of every page
+import {readFile,writeFile,rm} from 'node:fs/promises';
+import {resolve,relative} from 'node:path';
+import {glob} from 'glob';
+
+const root=resolve('.'),out=resolve('out');
+if(relative(root,out)!=='out')throw new Error('Invalid export directory');
+
+await rm(resolve(out,'CNAME'),{force:true});
+await rm(resolve(out,'sitemap.xml'),{force:true});
+await writeFile(resolve(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
+
+// Tracking loader stand-in: keeps page code that calls gtag() from erroring,
+// but loads no Google Analytics, HubSpot tracking or Cloudflare analytics.
+await writeFile(resolve(out,'assets/consent.js'),
+`(function(){'use strict';
+window.disableHubSpotCookieBanner=true;
+window.dataLayer=window.dataLayer||[];
+window.gtag=function(){};
+window._hsq=window._hsq||[];window._hsq.push(['doNotTrack']);
+document.querySelectorAll('script[src*="cloudflareinsights.com"]').forEach(function(s){s.remove();});
+})();
+`);
+
+const ROBOTS='<meta name="robots" content="noindex, nofollow">';
+const BAR='<div id="sth-staging-bar" style="position:sticky;top:0;z-index:2147483647;background:#ffd400;color:#111;font:600 14px/1.4 system-ui,sans-serif;text-align:center;padding:6px 12px;">PRACTICE COPY — not the live site. Forms here still send real submissions.</div>';
+
+let pages=0;
+for(const file of await glob('**/*.html',{cwd:out,nodir:true})){
+  const path=resolve(out,file);
+  let html=await readFile(path,'utf8');
+  if(!/<head\b[^>]*>/i.test(html))continue; // fragments stay as they are
+  html=html.replace(/<meta\s+name=["']robots["'][^>]*>/gi,'');
+  html=html.replace(/<head\b[^>]*>/i,m=>m+ROBOTS);
+  html=html.replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*>\s*<\/script>/gi,'');
+  if(/<body\b[^>]*>/i.test(html))html=html.replace(/<body\b[^>]*>/i,m=>m+BAR);
+  await writeFile(path,html);
+  pages++;
+}
+console.log(`Staging copy prepared: ${pages} pages marked practice-only, tracking off, CNAME and sitemap removed`);
