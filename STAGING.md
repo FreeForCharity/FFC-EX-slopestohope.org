@@ -35,8 +35,10 @@
 
 Drafts stay on the practice copy until it is reset. To clear them:
 
-1. GitHub > **Actions** > **Reset practice copy to live** > **Run workflow**, type `RESET` in the box, and run it. AI assistants may only do this with Drew's explicit yes each time.
-2. It lists the drafts it will remove, saves the old practice copy as a backup branch (`staging-backup/<date-time>`), makes `staging` an exact copy of the live site, and republishes. It cannot run at the same time as the automatic sync, and it never touches the live site.
+1. **Preview (changes nothing):** GitHub > **Actions** > **Reset practice copy to live** > **Run workflow**, choose `preview`, and run it. The run's summary lists every draft a reset would remove and shows the practice copy's version code.
+2. **Reset:** run it again with `reset`, paste the version code from the preview into `expected_staging`, and type `RESET`. AI assistants may only do this with Drew's explicit yes each time, after Drew has seen the preview list.
+   - If anything changed the practice copy after the preview (another AI, the automatic sync, a person), the reset stops without changing anything. Run a new preview.
+   - It saves the old practice copy as a backup branch (`staging-backup/<date-time>`), makes `staging` an exact copy of the live site, checks the result, and republishes. It cannot run at the same time as the automatic sync, and it never touches the live site.
 3. Merge any drafts that are still pending back into `staging`.
 
 ## Setup (one time)
