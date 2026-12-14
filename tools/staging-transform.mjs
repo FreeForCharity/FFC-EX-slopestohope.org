@@ -38,7 +38,7 @@ document.querySelectorAll('script[src*="cloudflareinsights.com"]').forEach(funct
 `);
 
 const ROBOTS='<meta name="robots" content="noindex, nofollow">';
-const BAR='<div id="sth-staging-bar" style="position:sticky;top:0;z-index:99999;background:#ffd400;color:#111;font:600 14px/1.4 system-ui,sans-serif;text-align:center;padding:6px 12px;">PRACTICE COPY — not the live site. Forms here still send real submissions.</div>';
+const BAR='<div id="sth-staging-bar" style="position:sticky;top:0;z-index:99999;background:#ffd400;color:#111;font:600 14px/1.4 system-ui,sans-serif;text-align:center;padding:6px 12px;">PRACTICE COPY — not the live site. Forms and donations here are real.</div>';
 
 let pages=0;
 for(const file of await glob('**/*.html',{cwd:out,nodir:true})){

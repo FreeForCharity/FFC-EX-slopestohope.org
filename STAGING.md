@@ -23,13 +23,21 @@
 
 **The practice copy is unlisted, not password-protected:** anyone with the address can view it. It isn't in search results or linked from anywhere.
 
-**HubSpot forms still work and send real submissions.** Don't submit test entries unless you mean to.
+**HubSpot forms and donations are real.** Don't submit test entries or test donations.
 
 ## Typical use
 
 1. Put a draft change on its own branch.
 2. Merge that branch into `staging` and check it at the practice address.
-3. When it's approved, open a pull request from the draft branch into `main` to make it live.
+3. When it's approved, open a pull request from the draft branch into `main` to make it live. Never merge `staging` itself into `main`.
+
+## Removing rejected drafts
+
+Drafts stay on the practice copy until it is reset. To clear them:
+
+1. GitHub > **Actions** > **Reset practice copy to live** > **Run workflow**, type `RESET` in the box, and run it. AI assistants may only do this with Drew's explicit yes each time.
+2. It lists the drafts it will remove, saves the old practice copy as a backup branch (`staging-backup/<date-time>`), makes `staging` an exact copy of the live site, and republishes. It cannot run at the same time as the automatic sync, and it never touches the live site.
+3. Merge any drafts that are still pending back into `staging`.
 
 ## Setup (one time)
 

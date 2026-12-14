@@ -1,0 +1,116 @@
+name: Reset practice copy to live
+
+# Clears every draft off the practice copy by making the `staging` branch an
+# exact copy of `main` (the live site), then republishes the practice copy.
+#
+# Safeguards:
+# - Runs only when started by hand (Actions tab > "Reset practice copy to live"
+#   > Run workflow) AND the confirm box says RESET. Never runs on a schedule.
+#   AI assistants must not start it without Drew's explicit yes each time.
+# - Lists every draft that will be removed before removing anything.
+# - Saves the old staging as a backup branch (staging-backup/<date-time>)
+#   first, so any removed draft can be recovered.
+# - Shares a lock with "Keep practice copy matching live", so a reset and a
+#   sync can never run at the same time.
+# - Only ever writes to `staging` and the backup branch. It cannot touch
+#   `main` or the live site.
+# - Checks afterwards that staging equals main and that the practice copy
+#   republished successfully; fails loudly if not.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type RESET to remove all drafts from the practice copy'
+        required: true
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: staging-sync # same lock as staging-sync.yml
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    name: Reset staging to match main
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "RESET" ]; then
+            echo "::error::Not confirmed. Type RESET in the confirm box to run this."
+            exit 1
+          fi
+
+      - name: Checkout full history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: List drafts that will be removed
+        run: |
+          git fetch origin main staging
+          {
+            echo "## Drafts on the practice copy that are not on the live site"
+            echo
+            if [ -z "$(git rev-list origin/main..origin/staging)" ]; then
+              echo "None. The practice copy already matches the live site."
+            else
+              echo '```'
+              git log --no-merges --format='%h  %ad  %an  %s' --date=short origin/main..origin/staging
+              echo '```'
+              echo
+              echo "Files that differ from live:"
+              echo '```'
+              git diff --stat origin/main origin/staging
+              echo '```'
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Back up current staging
+        id: backup
+        run: |
+          name="staging-backup/$(date -u +%Y%m%d-%H%M%S)"
+          git push origin "refs/remotes/origin/staging:refs/heads/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Backup of the old practice copy: \`$name\` (restore a draft from it if needed)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Make staging an exact copy of main
+        run: |
+          main_sha=$(git rev-parse origin/main)
+          git push --force-with-lease=refs/heads/staging:$(git rev-parse origin/staging) origin "$main_sha:refs/heads/staging"
+
+      - name: Verify staging matches main
+        run: |
+          git fetch origin main staging
+          if [ "$(git rev-parse origin/staging)" != "$(git rev-parse origin/main)" ]; then
+            echo "::error::Staging does not match main after reset. Backup: ${{ steps.backup.outputs.name }}"
+            exit 1
+          fi
+          echo "Staging now matches main at $(git rev-parse --short origin/main)"
+
+      - name: Republish practice copy and wait for it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          before=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run staging-deploy.yml --ref staging
+          run_id=""
+          for i in $(seq 1 30); do
+            run_id=$(gh run list --workflow staging-deploy.yml --branch staging --event workflow_dispatch \
+              --json databaseId,createdAt --jq "map(select(.createdAt >= \"$before\"))|.[0].databaseId // empty")
+            [ -n "$run_id" ] && break
+            sleep 5
+          done
+          if [ -z "$run_id" ]; then
+            echo "::error::Could not find the practice copy publish run"
+            exit 1
+          fi
+          gh run watch "$run_id" --exit-status
+          echo "Practice copy republished: https://slopestohope-staging.pages.dev" >> "$GITHUB_STEP_SUMMARY"
