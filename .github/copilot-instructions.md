@@ -15,6 +15,25 @@
 - Do not blindly recapture the WordPress `.com` site into this repository; approved `.org` adaptations can be overwritten. Follow `migration/maintenance.md` and `migration/README.md`.
 - Preserve the exact HubSpot form embeds, approved analytics/consent behavior, donation destinations, accessibility adaptations, and current validation policy unless a change is explicitly approved.
 - A merge to `main` deploys production and requires Drew's explicit approval. DNS, Cloudflare, CNAME, domain routing, Hostinger/WordPress, Google Workspace, hosting retirement, and similar production settings require separate explicit approval.
+
+## Practice copy (staging) — required workflow for every website change (since December 14, 2026)
+
+- Live site: `https://slopestohope.org`, published automatically from `main`.
+- Practice copy: `https://slopestohope-staging.pages.dev`, published automatically from the `staging` branch. Details: `STAGING.md`.
+
+For every website change:
+
+1. Make the change on its own new branch, starting from `main`.
+2. Merge that branch into `staging` (not `main`), so it shows on the practice copy within a few minutes.
+3. Tell Drew it's ready to review at `https://slopestohope-staging.pages.dev` and what to look at.
+4. Only after Drew says yes: open a pull request from that same branch into `main`. Merging to `main` publishes the live site and needs Drew's explicit approval.
+
+Also:
+
+- Never push or merge straight to `main` without Drew's approval.
+- Don't change the staging setup (`.github/workflows/staging-deploy.yml`, `.github/workflows/staging-sync.yml`, `tools/staging-transform.mjs`) unless asked.
+- Don't copy changes from `main` into `staging` by hand; `staging-sync.yml` does it automatically, including the nightly pounds update.
+- Forms on the practice copy are real HubSpot forms; don't submit test entries.
 - Current operational references: `README.md`, `migration/README.md`, `migration/maintenance.md`, `DEPLOYMENT.md`, and `migration/rollback-runbook.md`.
 
 ---
