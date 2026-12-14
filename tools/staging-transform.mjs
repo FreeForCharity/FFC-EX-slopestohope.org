@@ -1,4 +1,4 @@
-// Turns a normal build in out/ into the private practice ("staging") copy.
+// Turns a normal build in out/ into the practice ("staging") copy.
 // Run only by .github/workflows/staging-deploy.yml, after `pnpm run build`.
 // It never runs for the live site, so slopestohope.org's build is unchanged.
 //
@@ -8,6 +8,9 @@
 //   - removes sitemap.xml
 //   - replaces the analytics/HubSpot tracking loader with one that loads nothing
 //   - adds a yellow "PRACTICE COPY" bar to the top of every page
+//   - removes the "Cookie settings" button (tracking is always off here)
+//   - rewrites links/redirects to slopestohope.org so visitors stay on the copy
+// The copy is unlisted, not password-protected: anyone with the address can view it.
 import {readFile,writeFile,rm} from 'node:fs/promises';
 import {resolve,relative} from 'node:path';
 import {glob} from 'glob';
@@ -42,6 +45,11 @@ for(const file of await glob('**/*.html',{cwd:out,nodir:true})){
   html=html.replace(/<meta\s+name=["']robots["'][^>]*>/gi,'');
   html=html.replace(/<head\b[^>]*>/i,m=>m+ROBOTS);
   html=html.replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*>\s*<\/script>/gi,'');
+  // Tracking is always off here, so the footer's "Cookie settings" button has nothing to open.
+  html=html.replace(/<button\b[^>]*data-open-cookie-settings[^>]*>[\s\S]*?<\/button>/gi,'');
+  // Keep visitors on the practice copy: links and redirects to slopestohope.org
+  // (including the QR-code redirect pages) become same-site links here.
+  html=html.replace(/https?:\/\/(?:www\.)?slopestohope\.org(?=[\/"'?#&\s<)]|$)\/?/gi,'/');
   if(/<body\b[^>]*>/i.test(html))html=html.replace(/<body\b[^>]*>/i,m=>m+BAR);
   await writeFile(path,html);
   pages++;

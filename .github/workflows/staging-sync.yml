@@ -46,11 +46,11 @@ jobs:
           if git merge --no-edit origin/main; then
             if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/staging 2>/dev/null || echo none)" ]; then
               echo "Staging already includes everything on main"
-              echo "changed=false" >> "$GITHUB_OUTPUT"
             else
               git push origin staging
-              echo "changed=true" >> "$GITHUB_OUTPUT"
             fi
+            # Republish every time, so a failed or skipped earlier upload is retried.
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             git merge --abort || true
             echo "conflict=true" >> "$GITHUB_OUTPUT"

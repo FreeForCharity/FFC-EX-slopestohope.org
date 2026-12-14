@@ -18,6 +18,10 @@
 - hidden from search engines (noindex on every page, `robots.txt` blocks all)
 - no Google Analytics, HubSpot tracking or Cloudflare analytics
 - no `CNAME` file and no sitemap, so it never claims slopestohope.org
+- links and redirects to slopestohope.org (including QR-code redirect pages) stay on the practice copy
+- no "Cookie settings" button, since tracking is always off
+
+**The practice copy is unlisted, not password-protected:** anyone with the address can view it. It isn't in search results or linked from anywhere.
 
 **HubSpot forms still work and send real submissions.** Don't submit test entries unless you mean to.
 

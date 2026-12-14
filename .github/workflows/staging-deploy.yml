@@ -1,6 +1,6 @@
 name: Deploy practice copy (staging)
 
-# Publishes the `staging` branch to a private practice address on
+# Publishes the `staging` branch to an unlisted practice address on
 # Cloudflare Pages (slopestohope-staging.pages.dev). It never touches
 # slopestohope.org: the live site is deployed only by deploy.yml from main.
 #
