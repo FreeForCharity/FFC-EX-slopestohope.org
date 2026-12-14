@@ -37,7 +37,7 @@ Also:
 - Forms on the practice copy are real HubSpot forms; don't submit test entries.
 - Never merge the `staging` branch itself into `main`. Only the approved draft's own branch goes to `main`; staging can hold other drafts, including rejected ones.
 - Don't test donations or payments on the practice copy. Donate buttons lead to the real donation pages.
-- To remove a rejected draft: show Drew the draft's branch name and changed files, get his yes, then on the latest `staging` undo only that draft with `git revert` (merge commit: `git revert -m 1 <commit>`) and push normally. Other drafts stay. Confirm the staging deploy succeeded before telling Drew.
+- Removing or bringing back a draft on `staging`: follow the "Removing a rejected draft", "Bringing back a rejected draft" and "Separate approvals" sections of `AGENTS.md` exactly (identify the exact commits, show Drew the actual changes, get his yes, `git revert`, build and check other drafts, push normally, confirm the deploy for that commit). Never resolve a conflict by bringing back a removed draft or siding with an older draft.
 - Never force-push, reset or rewrite `staging`. Always fetch the latest `staging` before changing it.
 - Current operational references: `README.md`, `migration/README.md`, `migration/maintenance.md`, `DEPLOYMENT.md`, and `migration/rollback-runbook.md`.
 

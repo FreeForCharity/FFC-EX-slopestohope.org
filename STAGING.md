@@ -35,11 +35,17 @@
 
 Ask an AI assistant to remove it. It will:
 
-1. Show you which draft will be removed and what it changed, and wait for your yes.
-2. Undo only that draft on `staging` (with `git revert`, a new "undo" commit). Other drafts you're still reviewing stay.
+1. Show you exactly what will be undone and wait for your yes.
+2. Undo only that draft on `staging` with a new "undo" commit (`git revert`), after checking that your other drafts still work. If removing it would affect another draft, it stops and asks you.
 3. Confirm the practice copy republished.
 
-`staging` is never force-pushed or rewritten, so an AI working from an older copy can't bring a removed draft back. If you change your mind, the undo can itself be undone.
+`staging` is never force-pushed or rewritten, so an older copy can't silently overwrite a removal. AI assistants must also keep earlier removals when combining changes; full rules are in `AGENTS.md`.
+
+## Bringing back a rejected draft
+
+Ask an AI assistant. With your yes, it undoes the earlier "undo" commit. Do this before approving that draft for the live site, so the practice copy matches.
+
+Each approval is separate: removing a draft, bringing one back, proposing a change for the live site, and putting it live.
 
 ## Setup (one time)
 
