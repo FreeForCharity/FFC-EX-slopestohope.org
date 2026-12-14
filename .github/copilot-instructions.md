@@ -37,7 +37,8 @@ Also:
 - Forms on the practice copy are real HubSpot forms; don't submit test entries.
 - Never merge the `staging` branch itself into `main`. Only the approved draft's own branch goes to `main`; staging can hold other drafts, including rejected ones.
 - Don't test donations or payments on the practice copy. Donate buttons lead to the real donation pages.
-- Never run the "Reset practice copy to live" workflow (`staging-reset.yml`) with `reset` without Drew's explicit yes each time. First run it with `preview` (changes nothing) and show Drew the drafts it would remove; the reset must use the version code from that preview and stops by itself if staging changed since. To remove a rejected draft: preview, get Drew's yes, reset, then merge the still-pending draft branches into `staging` again.
+- To remove a rejected draft: show Drew the draft's branch name and changed files, get his yes, then on the latest `staging` undo only that draft with `git revert` (merge commit: `git revert -m 1 <commit>`) and push normally. Other drafts stay. Confirm the staging deploy succeeded before telling Drew.
+- Never force-push, reset or rewrite `staging`. Always fetch the latest `staging` before changing it.
 - Current operational references: `README.md`, `migration/README.md`, `migration/maintenance.md`, `DEPLOYMENT.md`, and `migration/rollback-runbook.md`.
 
 ---

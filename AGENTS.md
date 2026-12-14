@@ -17,13 +17,19 @@ For every website change:
 
 ## Removing a rejected draft
 
-Run "Reset practice copy to live" with `preview` (changes nothing) and show Drew the list of drafts it would remove and the version code. Only after Drew says yes, run it with `reset`, that version code, and `RESET`. It stops by itself if staging changed after the preview. It backs up the old practice copy, removes every draft, and republishes. Then merge any drafts that are still pending back into `staging`.
+Only the rejected draft is removed; other drafts stay on the practice copy.
+
+1. Show Drew exactly what will be removed (the draft's branch name and the files it changed) and get his yes.
+2. Fetch the latest `staging`, undo only that draft with `git revert` (for its merge commit: `git revert -m 1 <merge commit>`), and push to `staging` normally.
+3. Confirm the "Deploy practice copy (staging)" run for that commit finished successfully, then tell Drew.
+
+If Drew later wants a removed draft back, revert the revert commit (with his yes).
 
 ## Never
 
 - Push or merge straight to `main` without Drew's approval.
 - Merge the `staging` branch itself into `main`. Only the approved draft's own branch goes to `main`.
-- Run the "Reset practice copy to live" workflow with `reset` without Drew's explicit yes each time, given after he has seen the `preview` list.
+- Force-push, reset or rewrite the `staging` branch. Always fetch the latest `staging` before changing it, and undo things with new commits (`git revert`), never by rewriting history.
 - Test donations or payments on the practice copy. Donate buttons lead to the real donation pages.
 - Change DNS, Cloudflare, CNAME, domain or redirect settings without Drew's separate approval.
 - Change the staging setup (`.github/workflows/staging-*.yml`, `tools/staging-transform.mjs`) unless asked.

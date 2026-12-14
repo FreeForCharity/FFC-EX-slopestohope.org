@@ -28,18 +28,18 @@
 ## Typical use
 
 1. Put a draft change on its own branch.
-2. Merge that branch into `staging` and check it at the practice address.
+2. Merge that branch into `staging`. Wait until the "Deploy practice copy (staging)" run for it has finished successfully, then check it at the practice address.
 3. When it's approved, open a pull request from the draft branch into `main` to make it live. Never merge `staging` itself into `main`.
 
-## Removing rejected drafts
+## Removing a rejected draft
 
-Drafts stay on the practice copy until it is reset. To clear them:
+Ask an AI assistant to remove it. It will:
 
-1. **Preview (changes nothing):** GitHub > **Actions** > **Reset practice copy to live** > **Run workflow**, choose `preview`, and run it. The run's summary lists every draft a reset would remove and shows the practice copy's version code.
-2. **Reset:** run it again with `reset`, paste the version code from the preview into `expected_staging`, and type `RESET`. AI assistants may only do this with Drew's explicit yes each time, after Drew has seen the preview list.
-   - If anything changed the practice copy after the preview (another AI, the automatic sync, a person), the reset stops without changing anything. Run a new preview.
-   - It saves the old practice copy as a backup branch (`staging-backup/<date-time>`), makes `staging` an exact copy of the live site, checks the result, and republishes. It cannot run at the same time as the automatic sync, and it never touches the live site.
-3. Merge any drafts that are still pending back into `staging`.
+1. Show you which draft will be removed and what it changed, and wait for your yes.
+2. Undo only that draft on `staging` (with `git revert`, a new "undo" commit). Other drafts you're still reviewing stay.
+3. Confirm the practice copy republished.
+
+`staging` is never force-pushed or rewritten, so an AI working from an older copy can't bring a removed draft back. If you change your mind, the undo can itself be undone.
 
 ## Setup (one time)
 
