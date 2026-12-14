@@ -4,7 +4,7 @@
 //
 // What it changes in out/:
 //   - removes CNAME, so the copy never claims the slopestohope.org address
-//   - tells search engines to skip every page (robots meta + robots.txt)
+//   - tells search engines not to list any page (robots meta + X-Robots-Tag header)
 //   - removes sitemap.xml
 //   - replaces the analytics/HubSpot tracking loader with one that loads nothing
 //   - adds a yellow "PRACTICE COPY" bar to the top of every page
@@ -20,7 +20,10 @@ if(relative(root,out)!=='out')throw new Error('Invalid export directory');
 
 await rm(resolve(out,'CNAME'),{force:true});
 await rm(resolve(out,'sitemap.xml'),{force:true});
-await writeFile(resolve(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
+// Crawlers must be allowed to read pages so they see "noindex"; a blocked page can still be listed.
+await writeFile(resolve(out,'robots.txt'),'User-agent: *\nAllow: /\n');
+// Cloudflare Pages also sends a noindex header on every response, files included.
+await writeFile(resolve(out,'_headers'),'/*\n  X-Robots-Tag: noindex, nofollow\n');
 
 // Tracking loader stand-in: keeps page code that calls gtag() from erroring,
 // but loads no Google Analytics, HubSpot tracking or Cloudflare analytics.
@@ -35,7 +38,7 @@ document.querySelectorAll('script[src*="cloudflareinsights.com"]').forEach(funct
 `);
 
 const ROBOTS='<meta name="robots" content="noindex, nofollow">';
-const BAR='<div id="sth-staging-bar" style="position:sticky;top:0;z-index:2147483647;background:#ffd400;color:#111;font:600 14px/1.4 system-ui,sans-serif;text-align:center;padding:6px 12px;">PRACTICE COPY — not the live site. Forms here still send real submissions.</div>';
+const BAR='<div id="sth-staging-bar" style="position:sticky;top:0;z-index:99999;background:#ffd400;color:#111;font:600 14px/1.4 system-ui,sans-serif;text-align:center;padding:6px 12px;">PRACTICE COPY — not the live site. Forms here still send real submissions.</div>';
 
 let pages=0;
 for(const file of await glob('**/*.html',{cwd:out,nodir:true})){

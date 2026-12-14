@@ -15,7 +15,7 @@
 `tools/staging-transform.mjs` runs only for staging:
 
 - yellow "PRACTICE COPY" bar on every page
-- hidden from search engines (noindex on every page, `robots.txt` blocks all)
+- hidden from search engines (noindex on every page and an `X-Robots-Tag: noindex` header)
 - no Google Analytics, HubSpot tracking or Cloudflare analytics
 - no `CNAME` file and no sitemap, so it never claims slopestohope.org
 - links and redirects to slopestohope.org (including QR-code redirect pages) stay on the practice copy
