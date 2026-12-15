@@ -99,3 +99,17 @@
   line-height: 42px !important;
   text-align: center !important;
 }
+
+/* Use the approved brand colors for all existing scroll-to-top controls.
+   Override the captured per-page and delayed legacy styles without changing
+   geometry, visibility, or interaction behavior. */
+.eael-ext-scroll-to-top-wrap .eael-ext-scroll-to-top-button {
+  background-color: #006000 !important;
+  opacity: 1 !important;
+}
+.eael-ext-scroll-to-top-wrap .eael-ext-scroll-to-top-button i {
+  color: #fff !important;
+}
+.eael-ext-scroll-to-top-wrap .eael-ext-scroll-to-top-button svg {
+  fill: #fff !important;
+}
