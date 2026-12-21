@@ -140,7 +140,7 @@ export async function mirrorAsset(path) {
 function localRouteEntry(path,html){
   const url='https://slopestohope.org'+path,doc=dom(html,url).window.document;
   const textDoc=dom(html,url).window.document;
-  textDoc.querySelectorAll('script,style,.sth-footer-links,.sth-hero__credit,.sth-newsletter-policy,footer [data-open-cookie-settings]').forEach(e=>e.remove());
+  textDoc.querySelectorAll('script,style,.sth-footer-links,.sth-hero__credit,.sth-newsletter-policy,.sth-daf,.sth-footer-ein,footer [data-open-cookie-settings]').forEach(e=>e.remove());
   return {path,title:doc.title,source:'Locally authored promo page using the current Contact Us layout and owner-supplied copy.',sourceSha256:sha(html),navigation:[...doc.querySelectorAll('nav a[href]')].map(a=>({text:a.textContent.trim(),url:a.href})),links:[...doc.querySelectorAll('a[href]')].map(a=>({text:a.textContent.trim(),url:a.href})),forms:[...doc.querySelectorAll('form')].map(f=>({action:f.action,method:f.method,html:f.outerHTML})),embeds:[...doc.querySelectorAll('iframe,[data-form-id],.hbspt-form')].map(e=>e.outerHTML),scripts:[...doc.scripts].map(s=>({src:s.src||s.getAttribute('data-src')||'',id:s.id})),widgets:[...new Set([...doc.querySelectorAll('[data-widget_type]')].map(e=>e.getAttribute('data-widget_type')))],bodyText:textDoc.body.textContent.replace(/\s+/g,' ').trim()};
 }
 async function main(){
