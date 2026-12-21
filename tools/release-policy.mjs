@@ -140,7 +140,8 @@ export function applyConsentAndPolicyLinks(document,routePath='/'){
     const loader=document.createElement('script');loader.src=hubSpotFormsLoader;loader.defer=true;formFrame.before(loader);
   }
   if(!document.querySelector('meta[property="og:image"]')){const meta=document.createElement('meta');meta.setAttribute('property','og:image');meta.setAttribute('content','https://slopestohope.org/wp-content/uploads/2025/06/Logo-Final-scaled-e1765391207409-1024x580.png');document.head.appendChild(meta);}
-  if(!document.querySelector('link[href^="/assets/consent.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/assets/consent.css?v=20261221';document.head.appendChild(link);}
+  const consentCssHref='/assets/consent.css?v=20261221',consentCss=document.querySelector('link[href^="/assets/consent.css"]');
+  if(consentCss)consentCss.setAttribute('href',consentCssHref);else{const link=document.createElement('link');link.rel='stylesheet';link.href=consentCssHref;document.head.appendChild(link);}
   const footer=document.querySelector('.site-info .container');
   if(footer&&!footer.querySelector('.sth-footer-ein')){const links=footer.querySelector('.sth-footer-links');if(links)links.insertAdjacentHTML('beforebegin',footerEin);else footer.insertAdjacentHTML('beforeend',footerEin);}
   if(footer&&!footer.querySelector('.sth-footer-links'))footer.insertAdjacentHTML('beforeend',footerLinks);
