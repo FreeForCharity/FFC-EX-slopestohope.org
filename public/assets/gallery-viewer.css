@@ -1,0 +1,56 @@
+/* Close button, arrows and toolbar icons for the Gallery's enlarged-photo viewer.
+   Elementor's icon font rules and arrow positioning were left out of LiteSpeed's
+   unused-CSS output, because the viewer is only built after a photo is opened.
+   Without them the icons measure 0 x 0 and the arrows sit below the screen. */
+@font-face {
+  font-family: eicons;
+  src: url("/wp-content/plugins/elementor/assets/lib/eicons/fonts/eicons.woff2") format("woff2"),
+    url("/wp-content/plugins/elementor/assets/lib/eicons/fonts/eicons.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+.elementor-lightbox [class^="eicon-"],
+.elementor-lightbox [class*=" eicon-"] {
+  display: inline-block;
+  font-family: eicons;
+  font-size: inherit;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+}
+.elementor-lightbox .eicon-close::before { content: "\e87f"; }
+.elementor-lightbox .eicon-chevron-left::before { content: "\e87e"; }
+.elementor-lightbox .eicon-chevron-right::before { content: "\e87d"; }
+.elementor-lightbox .eicon-share-arrow::before { content: "\e96c"; }
+.elementor-lightbox .eicon-zoom-in-bold::before { content: "\e92e"; }
+.elementor-lightbox .eicon-zoom-out-bold::before { content: "\e943"; }
+.elementor-lightbox .eicon-frame-expand::before { content: "\e95c"; }
+.elementor-lightbox .eicon-frame-minimize::before { content: "\e95d"; }
+.elementor-lightbox .eicon-download-bold::before { content: "\e96b"; }
+.elementor-lightbox .eicon-facebook::before { content: "\e959"; }
+.elementor-lightbox .eicon-twitter::before { content: "\e95a"; }
+.elementor-lightbox .eicon-pinterest::before { content: "\e95b"; }
+
+/* Previous and next sit over the left and right edges of the photo. */
+.elementor-lightbox .elementor-swiper-button {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+/* A dark disc keeps the arrows readable over bright photos, mostly on phones,
+   where the photo fills the width. */
+.elementor-lightbox .elementor-swiper-button > i {
+  padding: 10px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .55);
+}
+.elementor-lightbox .elementor-swiper-button:focus-visible > i,
+.elementor-lightbox .dialog-lightbox-close-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
