@@ -11,7 +11,8 @@ export const POLICY_ROUTES=[
   {path:'/terms-of-service/',title:'Terms of Service – Slopes to Hope'},
 ];
 
-const footerLinks='<span class="sth-footer-links"><a href="/privacy-policy/">Privacy Policy</a><a href="/terms-of-service/">Terms of Service</a><button type="button" data-open-cookie-settings>Cookie settings</button></span>';
+const footerLinks='<span class="sth-footer-links"><a href="/privacy-policy/">Privacy Policy</a><a href="/terms-of-service/">Terms of Service</a><button type="button" data-open-cookie-settings>Cookie settings</button><span>Supported by <a href="https://freeforcharity.org">Free For Charity</a></span><a href="https://github.com/FreeForCharity/FFC-EX-slopestohope.org#manage-this-site">Manage this site</a></span>';
+const footerEin='<span class="sth-footer-ein">, a 501(c)(3) nonprofit, EIN 33-4379051</span>';
 const hubSpotFormsLoader='https://js-na2.hsforms.net/forms/embed/244348981.js';
 const hubSpotFormIds=new Set(['9a181260-20a9-408c-8591-cca3093d7e3f','f35f941a-7978-41cc-aabc-4dc669ac9a0a','05a4b6fe-6b23-433e-bf08-e667071c8d3b','1aad6e9d-ff7b-48fc-b8be-966707d24483']);
 
@@ -139,8 +140,10 @@ export function applyConsentAndPolicyLinks(document,routePath='/'){
     const loader=document.createElement('script');loader.src=hubSpotFormsLoader;loader.defer=true;formFrame.before(loader);
   }
   if(!document.querySelector('meta[property="og:image"]')){const meta=document.createElement('meta');meta.setAttribute('property','og:image');meta.setAttribute('content','https://slopestohope.org/wp-content/uploads/2025/06/Logo-Final-scaled-e1765391207409-1024x580.png');document.head.appendChild(meta);}
-  if(!document.querySelector('link[href="/assets/consent.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/assets/consent.css';document.head.appendChild(link);}
+  const consentCssHref='/assets/consent.css?v=20261221',consentCss=document.querySelector('link[href^="/assets/consent.css"]');
+  if(consentCss)consentCss.setAttribute('href',consentCssHref);else{const link=document.createElement('link');link.rel='stylesheet';link.href=consentCssHref;document.head.appendChild(link);}
   const footer=document.querySelector('.site-info .container');
+  if(footer&&!footer.querySelector('.sth-footer-ein')){const links=footer.querySelector('.sth-footer-links');if(links)links.insertAdjacentHTML('beforebegin',footerEin);else footer.insertAdjacentHTML('beforeend',footerEin);}
   if(footer&&!footer.querySelector('.sth-footer-links'))footer.insertAdjacentHTML('beforeend',footerLinks);
   document.querySelectorAll('script[src="/assets/consent.js"]').forEach(node=>node.remove());
   const script=document.createElement('script');script.src='/assets/consent.js';
@@ -171,7 +174,7 @@ const termsBody=`<h1>Terms of Service</h1><p><strong>Effective September 19, 202
 
 function policyHtml(route,body,chrome){
   const description=route.path==='/privacy-policy/'?'Read how Slopes to Hope handles website analytics, cookies, forms, and third-party services.':'Review the terms that apply when using the Slopes to Hope website and linked third-party services.';
-  const raw=`<!doctype html><html lang="en-US"><head><meta charset="utf-8"><script src="/assets/consent.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>${route.title}</title><meta name="description" content="${description}"><meta name="robots" content="max-image-preview:large"><link rel="canonical" href="https://slopestohope.org${route.path}"><meta property="og:url" content="https://slopestohope.org${route.path}"><meta property="og:description" content="${description}"><meta property="og:image" content="https://slopestohope.org/wp-content/uploads/2025/06/Logo-Final-scaled-e1765391207409-1024x580.png">${chrome.critical}<link rel="stylesheet" href="${chrome.ucss}">${chrome.custom}${chrome.kirki}<link rel="stylesheet" href="/assets/static-compat.css"><link rel="stylesheet" href="/assets/policy.css"><link rel="stylesheet" href="/assets/consent.css"></head><body class="sth-policy-page wp-custom-logo wp-theme-buddyx layout-boxed"><div id="page" class="site"><a class="skip-link screen-reader-text" href="#primary">Skip to content</a>${chrome.header}<main id="primary" class="sth-policy-main">${body}</main>${chrome.footer}</div><div class="mobile-menu-close"></div><script src="/assets/static-compat.js"></script></body></html>`;
+  const raw=`<!doctype html><html lang="en-US"><head><meta charset="utf-8"><script src="/assets/consent.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>${route.title}</title><meta name="description" content="${description}"><meta name="robots" content="max-image-preview:large"><link rel="canonical" href="https://slopestohope.org${route.path}"><meta property="og:url" content="https://slopestohope.org${route.path}"><meta property="og:description" content="${description}"><meta property="og:image" content="https://slopestohope.org/wp-content/uploads/2025/06/Logo-Final-scaled-e1765391207409-1024x580.png">${chrome.critical}<link rel="stylesheet" href="${chrome.ucss}">${chrome.custom}${chrome.kirki}<link rel="stylesheet" href="/assets/static-compat.css"><link rel="stylesheet" href="/assets/policy.css"><link rel="stylesheet" href="/assets/consent.css?v=20261221"></head><body class="sth-policy-page wp-custom-logo wp-theme-buddyx layout-boxed"><div id="page" class="site"><a class="skip-link screen-reader-text" href="#primary">Skip to content</a>${chrome.header}<main id="primary" class="sth-policy-main">${body}</main>${chrome.footer}</div><div class="mobile-menu-close"></div><script src="/assets/static-compat.js"></script></body></html>`;
   const document=new JSDOM(raw,{url:SITE_ORIGIN+route.path,virtualConsole:new VirtualConsole()}).window.document;
   applyTechnicalSeo(document,route.path);
   return serializeDocument(document);

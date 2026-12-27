@@ -1,6 +1,6 @@
 {
-  "testedAt": "2026-09-19T16:14:23.619Z",
-  "routes": 11,
+  "testedAt": "2026-11-29T18:24:26.518Z",
+  "routes": 10,
   "excludedRoutes": [
     "/tag/community-across-america/",
     "/tag/caa/",
@@ -30,7 +30,9 @@
     "/tag/summit/",
     "/tag/tenmile/",
     "/tag/toastmasters/",
-    "/volunteer/"
+    "/volunteer/",
+    "/faq/",
+    "/donors/"
   ],
   "issues": [],
   "knownSourceBrokenLinks": [

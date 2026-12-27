@@ -12,10 +12,12 @@ const root=resolve(process.env.SITE_ROOT||'public'),issues=[],knownBroken=new Se
 const publishedRoutes=inventory.routes.filter(r=>!EXCLUDED_ROUTES.has(r.path));
 const routes=new Set([...publishedRoutes,...POLICY_ROUTES].map(r=>r.path));routes.add('/staff/');
 const sitemapRoutes=[...publishedRoutes,...POLICY_ROUTES];
-if(sitemapRoutes.length!==12||new Set(sitemapRoutes.map(r=>r.path)).size!==12)issues.push({path:'/sitemap.xml',error:'Published sitemap route inventory must contain exactly 12 unique pages'});
+if(sitemapRoutes.length!==10||new Set(sitemapRoutes.map(r=>r.path)).size!==10)issues.push({path:'/sitemap.xml',error:'Published sitemap route inventory must contain exactly 10 unique pages'});
 if(sitemapRoutes.some(r=>!r.path.startsWith('/')||r.path.includes('?')||r.path.includes('#')))issues.push({path:'/sitemap.xml',error:'Published sitemap route contains an invalid path'});
 const normalize=s=>s.replace(/\s+/g,' ').trim();
 const REMOVED_HOME_PLEDGE_URL='https://slopestohope.rallyup.com/slopestohope/Campaign/Details';
+// Drew retired the Connect Breck drop-off location on 2026-12-13.
+const REMOVED_HOME_CONNECT_BRECK_URL='https://maps.app.goo.gl/6TYcWsctNVhqhFZn7';
 const PRIMARY_IMAGES=new Map([
  ['/',{url:'https://slopestohope.org/wp-content/uploads/2026/02/IMG_20260210_201111-scaled-e1771290868699.jpg',alt:'A group posing beside a moving truck.'}],
  ['/gallery/',{url:'https://slopestohope.org/wp-content/uploads/2026/08/Marriotts-Mountain-Valley-Lodge-PillowCollection.jpg',alt:'People standing beside a moving truck outside a lodge.'}],
@@ -33,7 +35,7 @@ for(const r of publishedRoutes){
  const text=d.cloneNode(true);
  // Exclude migration-added UI copy from the captured WordPress wording check.
  // The homepage also has one owner-approved fundraising display adaptation.
- text.querySelectorAll('script,style,.sth-footer-links,.sth-hero__credit,.sth-newsletter-policy,.coosummit26-news-credit,.news-credit,footer [data-open-cookie-settings]').forEach(e=>e.remove());
+ text.querySelectorAll('script,style,.sth-footer-links,.sth-hero__credit,.sth-newsletter-policy,.sth-daf,.sth-footer-ein,.coosummit26-news-credit,.news-credit,footer [data-open-cookie-settings]').forEach(e=>e.remove());
  let bodyText=normalize(text.body.textContent);
  if(r.path==='/team/'){
   const teamEmail=[...d.querySelectorAll('a[href]')].filter(a=>normalize(a.textContent)==='drew@slopestohope.org');
@@ -41,8 +43,9 @@ for(const r of publishedRoutes){
   bodyText=bodyText.replaceAll('drew@slopestohope.org','drew@slopestohope.com');
  }
  if(r.path==='/'){
-  bodyText=bodyText.replaceAll('$9,123 raised$25,000 goal','$8,068.03');
+  bodyText=bodyText.replaceAll('$12,448 raised$25,000 goal','$8,068.03');
   if(d.querySelector(`[data-id="cee4ba4"],a[href="${REMOVED_HOME_PLEDGE_URL}"]`))issues.push({path:r.path,error:'Retired Pledge-per-Pound homepage button returned'});
+  if(d.querySelector(`a[href="${REMOVED_HOME_CONNECT_BRECK_URL}"]`))issues.push({path:r.path,error:'Retired Connect Breck drop-off location returned'});
   if(d.querySelector('.sth-hero a[href="/gallery/"],.eael-wrapper-link-5a53669d[href="/gallery/"]'))issues.push({path:r.path,error:'Homepage hero must not be a Gallery navigation target'});
   if(!d.querySelector('.sth-hero .sth-hero__media'))issues.push({path:r.path,error:'Homepage hero media wrapper missing'});
  }
@@ -52,16 +55,6 @@ for(const r of publishedRoutes){
    const expectedBodyText=normalize(r.bodyText.replace(approvedHeading+approvedParagraph,''));
    bodyText=normalize(bodyText.replace(approvedHeading,''));
    if(bodyText!==expectedBodyText)issues.push({path:r.path,error:'Approved COO Summit visible-content adaptation changed'});
- } else if(r.path==='/faq/') {
-   const faq=d.querySelector('[data-elementor-id="3827"]');
-   if(!faq)issues.push({path:r.path,error:'FAQ content container missing'});
-   else {
-    const hiddenText=faq.querySelectorAll('.screen-reader-text');
-    const hiddenHeading=faq.querySelector(':scope > h1.screen-reader-text');
-    if(hiddenText.length!==1||!hiddenHeading||normalize(hiddenHeading.textContent)!=='FAQ')issues.push({path:r.path,error:'FAQ accessibility heading changed'});
-    else hiddenHeading.remove();
-    if(normalize(faq.textContent)!=='F.A.Q.For questions about Slopes to Hope, please contact us.')issues.push({path:r.path,error:'Approved legacy-content adaptation changed'});
-   }
  } else if(bodyText!==(r.path==='/'?normalize(r.bodyText.replace('Pledge-per-Pound','')):r.bodyText))issues.push({path:r.path,error:'Source wording changed'});
  for(const a of d.querySelectorAll('a[href]')){
   const u=new URL(a.href);if(u.origin!=='https://slopestohope.org'||a.getAttribute('href').startsWith('#'))continue;
@@ -82,6 +75,7 @@ for(const r of publishedRoutes){
  for(const l of r.links.filter(l=>/^https?:/.test(l.url)&&!new URL(l.url).hostname.endsWith('slopestohope.com'))){
   if(REMOVED_CANDID_SEAL_LINKS.has(l.url))continue;
   if(r.path==='/'&&l.url===REMOVED_HOME_PLEDGE_URL)continue;
+  if(r.path==='/'&&l.url===REMOVED_HOME_CONNECT_BRECK_URL)continue;
   const expected=LINK_REPLACEMENTS.get(l.url)||l.url;
   if(![...d.querySelectorAll('a[href]')].some(a=>a.href===expected))issues.push({path:r.path,error:'External destination changed',url:l.url,expected});
  }
@@ -165,7 +159,7 @@ for(const route of [...publishedRoutes,...POLICY_ROUTES]){
   if(!link.querySelector('img')?.alt.trim()||!link.getAttribute('aria-label')?.trim())issues.push({path:route.path,error:'Gallery photo or lightbox link lacks a description',url:link.getAttribute('href')});
  }
  const consentScripts=[...d.querySelectorAll('script[src="/assets/consent.js"]')];
- if(!d.querySelector('link[href="/assets/consent.css"]')||consentScripts.length!==1)issues.push({path:route.path,error:'Consent assets missing or duplicated'});
+ if(!d.querySelector('link[href^="/assets/consent.css"]')||consentScripts.length!==1)issues.push({path:route.path,error:'Consent assets missing or duplicated'});
  else if(consentScripts[0].parentElement!==d.head||consentScripts[0].hasAttribute('defer')||consentScripts[0].hasAttribute('async')||d.head.querySelector('script')!==consentScripts[0])issues.push({path:route.path,error:'Consent guard must be the first synchronous head script'});
  if(!d.querySelector('footer a[href="/privacy-policy/"]')||!d.querySelector('footer a[href="/terms-of-service/"]')||!d.querySelector('footer [data-open-cookie-settings]'))issues.push({path:route.path,error:'Policy or cookie-settings footer control missing'});
  if(d.querySelector('#google_gtagjs-js,#google_gtagjs-js-after,#leadin-script-loader-js-js'))issues.push({path:route.path,error:'Uncontrolled analytics loader present in static HTML'});
@@ -201,7 +195,7 @@ for(const route of [...publishedRoutes,...POLICY_ROUTES]){
  for(const path of standalonePaths){
   const html=await readFile(within(root,path+'index.html'),'utf8');
   const d=new JSDOM(html,{url:'https://slopestohope.org'+path,virtualConsole:new VirtualConsole()}).window.document;
-  if(!d.querySelector('script[src="/assets/consent.js"]')||!d.querySelector('link[href="/assets/consent.css"]'))issues.push({path,error:'Shared consent assets missing'});
+  if(!d.querySelector('script[src="/assets/consent.js"]')||!d.querySelector('link[href^="/assets/consent.css"]'))issues.push({path,error:'Shared consent assets missing'});
   const homeTypography=homeDoc.querySelector('#kirki-inline-styles')?.textContent;
   const specialTypography=d.querySelector('#kirki-inline-styles')?.textContent;
   if(!homeTypography||specialTypography!==homeTypography)issues.push({path,error:'Shared typography must exactly match homepage'});
