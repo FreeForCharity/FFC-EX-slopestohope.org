@@ -107,6 +107,22 @@ await check(`Gallery opens, advances, and closes with Escape (${width})`,async()
  await tab.screenshot({path:`.migration-cache/screenshots/lightbox-${width}.png`});
  await tab.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
 });
+await check(`Gallery viewer shows a working close button and arrows (${width})`,async()=>{
+ await tab.locator('a[data-elementor-open-lightbox="yes"]').first().click();
+ const dialog=tab.locator('.elementor-lightbox');await dialog.waitFor({state:'visible',timeout:10000});await tab.waitForTimeout(1500);
+ const close=dialog.locator('.dialog-lightbox-close-button'),next=dialog.locator('.elementor-swiper-button-next'),prev=dialog.locator('.elementor-swiper-button-prev');
+ const view=tab.viewportSize();
+ for(const [name,button] of [['Close',close],['Next',next],['Previous',prev]]){
+  const box=await button.locator('i').boundingBox();
+  assert(box&&box.width>=16&&box.height>=16,`${name} icon is not visible`);
+  assert(box.x>=0&&box.y>=0&&box.x+box.width<=view.width&&box.y+box.height<=view.height,`${name} button is off screen`);
+ }
+ const active=()=>dialog.locator('.swiper-slide-active img').first().getAttribute('src');
+ const first=await active();
+ await next.click();await tab.waitForTimeout(700);assert(await active()!==first,'Next button did not advance');
+ await prev.click();await tab.waitForTimeout(700);assert(await active()===first,'Previous button did not go back');
+ await close.click();await dialog.waitFor({state:'hidden'});
+});
 await tab.goto(base+'/contact-us/',{waitUntil:'domcontentloaded'});await tab.waitForTimeout(2500);
 await check(`Contact form fields and required-field validation (${width})`,async()=>{
  const f=await waitForFrame(tab,'_hsFormId=f35f941a-7978-41cc-aabc-4dc669ac9a0a');assert(f,'Contact form frame missing');
