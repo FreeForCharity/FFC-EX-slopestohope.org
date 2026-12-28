@@ -50,16 +50,16 @@
   height: 40px;
   min-height: 40px;
   padding: 4px 10px;
-  border: 1px solid #f4ce46;
+  border: 2px solid #12243a;
   border-radius: 6px;
-  background: #203a58;
-  color: #fff !important;
+  background: #f4ce46;
+  color: #12243a !important;
   font-weight: 700;
   line-height: 1.2;
 }
 .site-header .donate-menu > a:hover {
-  background: #2b4f74;
-  color: #fff !important;
+  background: #ffe078;
+  color: #12243a !important;
 }
 .site-header .buddyx-desktop-menu .donate-menu > a,
 .site-header .buddyx-mobile-menu .donate-menu > a {
@@ -68,12 +68,12 @@
   padding: 4px 10px !important;
 }
 .site-header .buddyx-desktop-menu .donate-menu > a {
-  height: auto !important;
-  min-height: 0 !important;
-  padding: 0 10px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
   line-height: 1.4 !important;
   align-self: center;
-  transform: translateY(24px);
+  transform: translateY(17px);
 }
 .site-header .donate-menu > a:focus-visible {
   outline: 3px solid #203a58;
@@ -83,7 +83,8 @@
 
 
 /* Larger homepage DONATE! call to action. Scoped to the homepage button so
-   the header donation link and other buttons keep their existing styles. */
+   the header donation link and other buttons keep their own styles.
+   Gold is reserved for donation buttons. */
 .elementor-83 .elementor-element-308b0cb .elementskit-btn {
   display: inline-flex !important;
   align-items: center !important;
@@ -93,9 +94,91 @@
   max-width: 100%;
   min-height: 90px;
   padding: 24px 30px !important;
+  border: 3px solid #12243a !important;
   border-radius: 10px !important;
+  background: #f4ce46 !important;
+  color: #12243a !important;
   font-size: 36px !important;
   font-weight: 700 !important;
   line-height: 42px !important;
   text-align: center !important;
+}
+.elementor-83 .elementor-element-308b0cb .elementskit-btn:hover {
+  background: #ffe078 !important;
+}
+.elementor-83 .elementor-element-308b0cb .elementskit-btn:focus-visible {
+  outline: 3px solid #12243a;
+  outline-offset: 4px;
+}
+
+/* Always-visible DONATE button beside the menu icon on phones. Wider screens
+   show the full menu, which has its own DONATE button. */
+.site-header .sth-phone-donate {
+  display: none;
+}
+@media (max-width: 767px) {
+  .site-header .main-navigation {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    width: auto;
+  }
+  .site-header .sth-phone-donate {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 44px;
+    margin-right: 2px;
+    padding: 0 12px;
+    border: 2px solid #12243a;
+    border-radius: 6px;
+    background: #f4ce46;
+    color: #12243a !important;
+    font-family: "Open Sans", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .site-header .sth-phone-donate:hover {
+    background: #ffe078;
+  }
+  .site-header .sth-phone-donate:focus-visible {
+    outline: 3px solid #203a58;
+    outline-offset: 2px;
+  }
+  .site-header .site-branding {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 0;
+  }
+  .site-header .site-branding img {
+    max-height: 48px;
+  }
+  .site-header .site-logo-wrapper > a {
+    margin-right: 9px;
+  }
+  .site-header .site-title,
+  .site-header .site-title a {
+    font-size: clamp(16px, 5.4vw, 26px) !important;
+    white-space: nowrap;
+  }
+  .site-header .site-description {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+  }
+}
+@media (max-width: 350px) {
+  .site-header .site-branding img {
+    max-height: 36px;
+  }
+  .site-header .sth-phone-donate {
+    padding: 0 8px;
+    font-size: 13px;
+  }
 }
