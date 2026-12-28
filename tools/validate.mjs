@@ -1,4 +1,5 @@
 import {JSDOM,VirtualConsole} from 'jsdom';
+import {sharedCssHref} from './asset-version.mjs';
 import {readFile,access,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {glob} from 'glob';
@@ -181,6 +182,7 @@ for(const route of [...publishedRoutes,...POLICY_ROUTES]){
   return clone.outerHTML;
  };
  const expectedHeader=normalizeHeader(homeDoc.querySelector('.site-header-wrapper'));
+ const expectedSharedCss=sharedCssHref(root);
  const expectedFooter=homeDoc.querySelector('#colophon.site-footer')?.outerHTML||'';
  const chromeRoutes=[...new Set([...publishedRoutes.map(route=>route.path),...POLICY_ROUTES.map(route=>route.path),'/coosummit26confirm/'])];
  for(const path of chromeRoutes){
@@ -189,7 +191,7 @@ for(const route of [...publishedRoutes,...POLICY_ROUTES]){
   if(!expectedHeader||normalizeHeader(d.querySelector('.site-header-wrapper'))!==expectedHeader)issues.push({path,error:'Site header structure drifted from homepage'});
   if(!expectedFooter||d.querySelector('#colophon.site-footer')?.outerHTML!==expectedFooter)issues.push({path,error:'Site footer drifted from homepage'});
   if(!d.querySelector('#page.site')||!d.querySelector('.mobile-menu-close'))issues.push({path,error:'Shared site chrome wrappers missing'});
-  if(!d.querySelector('link[href="/assets/static-compat.css"]'))issues.push({path,error:'Shared site chrome stylesheet missing'});
+  if(d.querySelector('link[href^="/assets/static-compat.css"]')?.getAttribute('href')!==expectedSharedCss)issues.push({path,error:`Shared site chrome stylesheet link must be ${expectedSharedCss} so browsers load the current styles`});
  }
  const standalonePaths=new Set(['/coosummit26confirm/',...POLICY_ROUTES.map(route=>route.path)]);
  for(const path of standalonePaths){
