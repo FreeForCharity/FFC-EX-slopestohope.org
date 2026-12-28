@@ -78,7 +78,7 @@ body.home .elementor-element.elementor-element-93d7298 .elementskit-btn{color:va
 .sth-daf__note a:focus-visible{outline:3px solid #12243a;outline-offset:2px}
 /* Same space below the box (to the divider) as above it (from GIVE NOW!). */
 @media(max-width:768px){.sth-daf{margin-bottom:23px}}
-@media(max-width:600px){.sth-daf{padding:16px}.sth-daf__facts>div{grid-template-columns:1fr}}
+@media(max-width:600px){.sth-daf{padding:16px}.sth-daf__facts>div{grid-template-columns:1fr;text-align:center}}
 /* Mission and the four Why/How/Funded/Help columns read as one framed section. */
 .sth-mission-panel{position:relative;width:100%}
 .sth-mission-panel::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:rgba(0,0,0,.5) 0 0 19px 0 inset}
