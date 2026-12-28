@@ -105,7 +105,7 @@ body.home .elementor-element.elementor-element-93d7298 .elementskit-btn{color:va
 .sth-impact-combined .sth-impact-panel .elementor-column,
 .sth-impact-combined .sth-impact-panel .elementor-widget-wrap{background:transparent!important}
 .sth-impact-combined .sth-impact-section{justify-content:center;align-items:stretch;gap:0 24px;box-sizing:border-box;padding:0 40px}
-.sth-impact-combined .sth-impact-section::before{content:"";width:265px;max-width:60%;border-top:1px solid #000;margin:34px 20% 28px}
+.sth-impact-combined .sth-impact-section{padding-top:16px!important}
 .elementor-83 .sth-impact-combined .elementor-element.elementor-element-5722f67>.elementor-widget-container{margin:0;padding:0;border:0;border-radius:0;background:transparent;text-align:center}
 .elementor-83 .sth-impact-combined .elementor-element-5722f67 p{display:inline;margin:0 .1em}
 .elementor-83 .sth-impact-combined .elementor-element-5722f67 p,
@@ -119,7 +119,7 @@ body.home .elementor-element.elementor-element-93d7298 .elementskit-btn{color:va
 .elementor-83 .sth-impact-combined .elementor-element.elementor-element-7201d5a>.elementor-widget-container{margin-left:0;margin-right:0;padding-left:0;padding-right:0;text-align:center}
 .elementor-83 .sth-impact-combined .elementor-element-7201d5a p{font-size:min(28px,6.5vw);line-height:1.3;text-align:center}
 .sth-impact-combined .sth-impact-section{padding:0 12px}
-.sth-impact-combined .sth-impact-section::before{margin-top:12px;margin-bottom:20px}
+.sth-impact-combined .sth-impact-section{padding-top:0!important}
 .elementor-83 .sth-impact-combined .elementor-element-5722f67 p,
 .elementor-83 .sth-impact-combined .elementor-element-5722f67 strong{font-size:26px}
 .elementor-83 .sth-impact-combined .sth-impact-section>section.elementor-element.elementor-inner-section{width:100%;margin-top:14px!important;padding:14px 10px}
