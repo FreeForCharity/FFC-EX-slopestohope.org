@@ -79,3 +79,15 @@ body.home .elementor-element.elementor-element-93d7298 .elementskit-btn{color:va
 /* Same space below the box (to the divider) as above it (from GIVE NOW!). */
 @media(max-width:768px){.sth-daf{margin-bottom:23px}}
 @media(max-width:600px){.sth-daf{padding:16px}.sth-daf__facts>div{grid-template-columns:1fr}}
+/* Mission and the four Why/How/Funded/Help columns read as one framed section. */
+.sth-mission-panel{position:relative;width:100%}
+.sth-mission-panel::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:rgba(0,0,0,.5) 0 0 19px 0 inset}
+.elementor-83 .sth-mission-panel>.elementor-element.elementor-element-6fb0a300,
+.elementor-83 .sth-mission-panel>.elementor-element.elementor-element-851705f{box-shadow:none}
+@media(min-width:1025px){
+.elementor-83 .sth-mission-panel>.elementor-element.elementor-element-6fb0a300{padding-bottom:0}
+.elementor-83 .sth-mission-panel>.elementor-element.elementor-element-851705f{padding-top:44px}
+}
+@media(min-width:768px) and (max-width:1024px){
+.elementor-83 .sth-mission-panel .elementor-element.elementor-element-4e039cbc{width:100%}
+}
