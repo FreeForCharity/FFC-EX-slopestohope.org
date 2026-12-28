@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 const INVENTORY_ID = '15Gs3Qabfm1NTWxZu_J2aD3LtJaQ5vNkZkc41QCxRQWI';
 const FUNDRAISING_ID = '1_Ac8DmVy7x0dkhhOdDJVVsziyqvDqm-jC9Ua82uRqfw';
@@ -79,6 +80,24 @@ export function prepareEdits(html, inventory, fy27, lifetime, funds, fundsReconc
   return { html: updatedHtml, inventory: updatedInventory, fyLabel, lifeLabel, percent, fundraisingLabel, fundraisingDiverged: holdFunds };
 }
 
+// Drew Roberts decision, Dec 28 2026: the Our Story "Where We Are Today" total
+// follows the homepage lifetime figure. It never blocks the homepage update: if
+// its sentence is missing or ambiguous, it is skipped with a warning.
+const STORY_FIELD = /(Since December 2023, we have recovered and redistributed <strong[^>]*>)[\d,]+( pounds<\/strong>)/g;
+const STORY_BASELINE = /(Since December 2023, we have recovered and redistributed )[\d,]+( pounds of clothing)/g;
+export function prepareStoryEdit(storyHtml, inventory, lifetime) {
+  check(Number.isFinite(lifetime) && lifetime >= 0, 'Lifetime pounds invalid');
+  if (typeof storyHtml !== 'string' ||
+    [...storyHtml.matchAll(STORY_FIELD)].length !== 1 ||
+    [...inventory.matchAll(STORY_BASELINE)].length !== 1) {
+    return { html: storyHtml, inventory, skipped: true };
+  }
+  const label = roundPounds(lifetime);
+  const updatedInventory = inventory.replace(STORY_BASELINE, (_m, a, b) => a + label + b);
+  JSON.parse(updatedInventory);
+  return { html: storyHtml.replace(STORY_FIELD, (_m, a, b) => a + label + b), inventory: updatedInventory, skipped: false };
+}
+
 export async function readSheet(token, id, range, fetchImpl = fetch, render = 'UNFORMATTED_VALUE') {
   const allowed = new Map([
     [INVENTORY_ID, ['FY27!A1:B5', 'FY27!G7:H1000']],
@@ -136,7 +155,8 @@ export function verifyBaselineFormulas(formulas, values, fy27) {
     'Historical formula must reference the verified FY27 summary');
 }
 export async function synchronize({ token, dryRun = true, fetchImpl = fetch,
-  htmlPath = 'public/index.html', invPath = 'migration/inventory.json' } = {}) {
+  htmlPath = 'public/index.html', invPath = 'migration/inventory.json',
+  storyPath = join(dirname(htmlPath), 'our-story', 'index.html') } = {}) {
   check(typeof token === 'string' && token.length > 0, 'Keyless Google Sheets access token missing');
   const [summary, weights, fundRows, fundAmounts, formulas] = await Promise.all([
     readSheet(token, INVENTORY_ID, 'FY27!A1:B5', fetchImpl),
@@ -156,17 +176,22 @@ export async function synchronize({ token, dryRun = true, fetchImpl = fetch,
   const originalInventory = readFileSync(invPath, 'utf8');
   const fundraisingReconciled = fundraisingReconciles(fundRows[0][1], fundAmounts);
   const edited = prepareEdits(originalHtml, originalInventory, fy27, lifetime, fundRows[0][1], fundraisingReconciled);
+  const originalStory = existsSync(storyPath) ? readFileSync(storyPath, 'utf8') : undefined;
+  const story = prepareStoryEdit(originalStory, edited.inventory, lifetime);
+  if (story.skipped) console.warn('::warning::Our Story total not updated: its sentence was not found exactly once. Homepage update continues.');
+  edited.inventory = story.inventory;
   if (edited.fundraisingDiverged) {
     console.warn('::warning::Fundraising total held back: ' + (fundraisingReconciled ? 'it is lower than the published total' : 'the sheet entries do not add up to it') + '. Collection update continues.');
   }
-  const changed = edited.html !== originalHtml || edited.inventory !== originalInventory;
+  const changed = edited.html !== originalHtml || edited.inventory !== originalInventory || story.html !== originalStory;
   if (changed && !dryRun) {
     writeFileSync(htmlPath, edited.html);
     writeFileSync(invPath, edited.inventory);
+    if (!story.skipped && story.html !== originalStory) writeFileSync(storyPath, story.html);
   }
   return { changed, dryRun, fy27, lifetime, count,
     fundraising: fundRows[0][1], fundraisingReconciled, publishedFundraising: edited.fundraisingLabel, publishedFY27: edited.fyLabel,
-    publishedLifetime: edited.lifeLabel, percent: edited.percent, fundraisingDiverged: edited.fundraisingDiverged };
+    publishedLifetime: edited.lifeLabel, percent: edited.percent, fundraisingDiverged: edited.fundraisingDiverged, storySkipped: story.skipped };
 }
 if (process.argv[1]?.endsWith('sync-homepage-from-sheets.mjs')) {
   const args = process.argv.slice(2);

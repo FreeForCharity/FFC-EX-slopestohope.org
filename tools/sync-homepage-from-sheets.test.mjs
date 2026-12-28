@@ -108,3 +108,51 @@ test('a changed write followed by an identical run is a no-change operation; den
   }finally{assert.ok(dir.startsWith(join(tmpdir(),'sth-sync-test-')));rmSync(dir,{recursive:true,force:true});}
 });
 
+test('Our Story total follows the lifetime figure and never blocks the homepage', async () => {
+  const { prepareStoryEdit } = await import('./sync-homepage-from-sheets.mjs');
+  const story = '<p>Since December 2023, we have recovered and redistributed <strong data-start="1">28,795 pounds</strong> of clothing</p>';
+  const inv = JSON.stringify({ bodyText: 'Since December 2023, we have recovered and redistributed 28,795 pounds of clothing' });
+  const updated = prepareStoryEdit(story, inv, 29001.4);
+  assert.equal(updated.skipped, false);
+  assert.match(updated.html, /<strong data-start="1">29,001 pounds<\/strong>/);
+  assert.match(updated.inventory, /redistributed 29,001 pounds of clothing/);
+  assert.equal(prepareStoryEdit(updated.html, updated.inventory, 29001.4).html, updated.html);
+  for (const [s, i] of [[story + story, inv], [story, '{}'], [undefined, inv], [story.replace('Since', 'As of'), inv]]) {
+    const skipped = prepareStoryEdit(s, i, 29001.4);
+    assert.equal(skipped.skipped, true); assert.equal(skipped.html, s); assert.equal(skipped.inventory, i);
+  }
+  assert.throws(() => prepareStoryEdit(story, inv, NaN));
+});
+test('the real Our Story page and baseline each contain the total exactly once', async () => {
+  const { prepareStoryEdit } = await import('./sync-homepage-from-sheets.mjs');
+  const story = readFileSync('public/our-story/index.html', 'utf8'), inv = readFileSync('migration/inventory.json', 'utf8');
+  const result = prepareStoryEdit(story, inv, 99999);
+  assert.equal(result.skipped, false);
+  assert.equal(result.html.length - story.length, '99,999'.length - (story.match(/redistributed <strong[^>]*>([\d,]+) pounds/)[1]).length);
+});
+test('a nightly run writes the Our Story total when that page is present', async () => {
+  const { mkdirSync } = await import('node:fs');
+  const dir = mkdtempSync(join(tmpdir(), 'sth-sync-test-'));
+  const htmlPath = join(dir, 'index.html'), invPath = join(dir, 'inventory.json'), storyPath = join(dir, 'our-story', 'index.html');
+  mkdirSync(join(dir, 'our-story'));
+  writeFileSync(htmlPath, html);
+  const withStory = JSON.parse(inventory);
+  withStory.pages.push({ bodyText: 'Since December 2023, we have recovered and redistributed 1 pounds of clothing' });
+  writeFileSync(invPath, JSON.stringify(withStory));
+  writeFileSync(storyPath, 'Since December 2023, we have recovered and redistributed <strong>1 pounds</strong>');
+  const weights = [['', 5839.3], ['----'], ['FY27 Total', 5839.3], [], ['Overall', 26694.7]];
+  const formulas = [...weights]; formulas[2] = ['FY27 Total', '=SUM(H6:H7)']; formulas[4] = ['Overall', '=SUM(H9, 20855.4)'];
+  const fetchImpl = async address => {
+    const url = new URL(address), range = decodeURIComponent(url.pathname.split('/values/')[1]);
+    const values = range === 'FY27!A1:B5' ? [[], [], ['FY27 Total', 5839.3], [], ['Overall', 26694.7]] :
+      range === 'FY27!A1:B1' ? [['Total for Website', 9123.03]] : range === 'FY27!D3:D1000' ? [[9000], [123.03], [], [9123.03]] :
+      url.searchParams.get('valueRenderOption') === 'FORMULA' ? formulas : weights;
+    return { ok: true, json: async () => ({ values }) };
+  };
+  try {
+    const result = await synchronize({ token: 'local-test-only', fetchImpl, htmlPath, invPath, dryRun: false });
+    assert.equal(result.storySkipped, false);
+    assert.match(readFileSync(storyPath, 'utf8'), /<strong>26,695 pounds<\/strong>/);
+    assert.match(readFileSync(invPath, 'utf8'), /redistributed 26,695 pounds of clothing/);
+  } finally { assert.ok(dir.startsWith(join(tmpdir(), 'sth-sync-test-'))); rmSync(dir, { recursive: true, force: true }); }
+});

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
-import { synchronize, prepareEdits } from './sync-homepage-from-sheets.mjs';
+import { synchronize, prepareEdits, prepareStoryEdit } from './sync-homepage-from-sheets.mjs';
 import {verifyLive, expectedFigures} from './verify-live-impact.mjs';
 
 const REPO = 'FreeForCharity/FFC-EX-slopestohope.org';
@@ -45,9 +45,12 @@ export function verifyPatHeaders(headers, now=Date.now()) {
   check(expires!==Date.parse('2026-11-03T00:00:33Z'),'Temporary pilot PAT is forbidden for production');
   return {expires:new Date(expires).toISOString(),expiring:expires-now<14*86400000};
 }
-export function assertAllowedDiff(html, inventory, editedHtml, editedInventory, source) {
+export function assertAllowedDiff(html, inventory, editedHtml, editedInventory, source, story) {
   const expected = prepareEdits(html, inventory, source.fy27, source.lifetime, source.fundraising, source.fundraisingReconciled);
-  check(expected.html === editedHtml && expected.inventory === editedInventory, 'Diff contains an unauthorized field change');
+  // The Our Story total follows the same lifetime figure (Drew Roberts decision, Dec 28 2026).
+  const expectedStory = prepareStoryEdit(story?.before, expected.inventory, source.lifetime);
+  check(expected.html === editedHtml && expectedStory.inventory === editedInventory &&
+    expectedStory.html === story?.after, 'Diff contains an unauthorized field change');
 }
 function output(name, value) { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`); }
 function authenticate() {
@@ -78,12 +81,14 @@ async function prepare() {
   check(pending.length === 0, 'An earlier numerical update PR is still pending; no duplicate will be created');
   const beforeHtml = readFileSync('public/index.html','utf8');
   const beforeInv = readFileSync('migration/inventory.json','utf8');
+  const beforeStory = readFileSync('public/our-story/index.html','utf8');
   const source = await synchronize({token:process.env.GOOGLE_SHEETS_ACCESS_TOKEN, dryRun:false});
-  assertAllowedDiff(beforeHtml, beforeInv, readFileSync('public/index.html','utf8'), readFileSync('migration/inventory.json','utf8'), source);
+  assertAllowedDiff(beforeHtml, beforeInv, readFileSync('public/index.html','utf8'), readFileSync('migration/inventory.json','utf8'), source,
+    {before: beforeStory, after: readFileSync('public/our-story/index.html','utf8')});
   writeFileSync('/tmp/sth-source.json', JSON.stringify(source));
   output('changed', source.changed); output('fundraising_warning', source.fundraisingDiverged);
   if (!source.changed) return;
-  const allowed = ['migration/inventory.json','public/index.html'];
+  const allowed = ['migration/inventory.json','public/index.html','public/our-story/index.html'];
   check(git('diff','--name-only').split('\n').sort().every(path => allowed.includes(path)), 'Unexpected changed path');
   git('config','user.name',user.login);
   git('config','user.email',`${user.id}+${user.login}@users.noreply.github.com`);
@@ -96,7 +101,7 @@ async function prepare() {
   // is never interpolated into arguments, URLs, git config, or files.
   gh(['auth','setup-git']);
   git('push','origin',`HEAD:refs/heads/${branch}`);
-  const body = `Verified independently from authorized Google Sheets.\n\nFY27: ${source.publishedFY27} pounds; lifetime: ${source.publishedLifetime} pounds; progress: ${source.percent}%.\n\nFundraising: $${source.publishedFundraising}${source.fundraisingDiverged ? ' (held at the published total; see the alert)' : ''}.\n\nOnly collection figures, their migration baseline, and the fundraising total and bar change.\n\n<!-- sth-verified-pounds -->`;
+  const body = `Verified independently from authorized Google Sheets.\n\nFY27: ${source.publishedFY27} pounds; lifetime: ${source.publishedLifetime} pounds; progress: ${source.percent}%.\n\nFundraising: $${source.publishedFundraising}${source.fundraisingDiverged ? ' (held at the published total; see the alert)' : ''}.\n\nOnly collection figures (homepage and the Our Story total), their migration baseline, and the fundraising total and bar change.\n\n<!-- sth-verified-pounds -->`;
   const created = gh(['pr','create','--repo',REPO,'--base','main','--head',branch,'--title',title,'--body',body]).trim();
   const number = Number(created.split('/').at(-1)); check(Number.isInteger(number), 'PR creation not confirmed');
   const state = {number,head:git('rev-parse','HEAD'),branch,source};
