@@ -30,7 +30,9 @@ test('source freshness prevents a stale proposal being queued',()=>{
   const a={fy27:5943.2,lifetime:26798.6,fundraising:9123.03,publishedFundraising:'9,123',count:48,percent:'29.72'};
   assert.equal(unchangedSource(a,{...a}),true);
   for(const key of ['fy27','lifetime','count','percent','publishedFundraising'])assert.equal(unchangedSource(a,{...a,[key]:'changed'}),false);
-  assert.equal(unchangedSource(a,{...a,fundraising:10000}),true);
+  const published={...a,fundraisingDiverged:false},held={...a,fundraisingDiverged:true};
+  assert.equal(unchangedSource(published,held),false);
+  assert.equal(unchangedSource(held,{...held}),true);
 });
 test('allowed diff rejects a hidden unrelated change',()=>{
   const inv=JSON.stringify({bodyText:'Since December 2023… 26,799 pounds - Collected and Redistributed Goal:5,943/20,000'});
