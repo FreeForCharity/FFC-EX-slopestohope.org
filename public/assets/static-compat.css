@@ -83,7 +83,8 @@
 
 
 /* Larger homepage DONATE! call to action. Scoped to the homepage button so
-   the header donation link and other buttons keep their existing styles. */
+   the header donation link and other buttons keep their own styles.
+   Gold is reserved for donation buttons. */
 .elementor-83 .elementor-element-308b0cb .elementskit-btn {
   display: inline-flex !important;
   align-items: center !important;
@@ -93,9 +94,19 @@
   max-width: 100%;
   min-height: 90px;
   padding: 24px 30px !important;
+  border: 3px solid #12243a !important;
   border-radius: 10px !important;
+  background: #f4ce46 !important;
+  color: #12243a !important;
   font-size: 36px !important;
   font-weight: 700 !important;
   line-height: 42px !important;
   text-align: center !important;
+}
+.elementor-83 .elementor-element-308b0cb .elementskit-btn:hover {
+  background: #ffe078 !important;
+}
+.elementor-83 .elementor-element-308b0cb .elementskit-btn:focus-visible {
+  outline: 3px solid #12243a;
+  outline-offset: 4px;
 }
