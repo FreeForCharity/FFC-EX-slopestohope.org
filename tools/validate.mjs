@@ -35,7 +35,7 @@ for(const r of publishedRoutes){
  const text=d.cloneNode(true);
  // Exclude migration-added UI copy from the captured WordPress wording check.
  // The homepage also has one owner-approved fundraising display adaptation.
- text.querySelectorAll('script,style,.sth-season-label,.sth-season-win,.sth-footer-links,.sth-hero__credit,.sth-newsletter-policy,.sth-daf,.sth-footer-ein,.coosummit26-news-credit,.news-credit,footer [data-open-cookie-settings]').forEach(e=>e.remove());
+ text.querySelectorAll('script,style,.sth-phone-donate,.sth-season-label,.sth-season-win,.sth-footer-links,.sth-hero__credit,.sth-newsletter-policy,.sth-daf,.sth-footer-ein,.coosummit26-news-credit,.news-credit,footer [data-open-cookie-settings]').forEach(e=>e.remove());
  let bodyText=normalize(text.body.textContent);
  if(r.path==='/team/'){
   const teamEmail=[...d.querySelectorAll('a[href]')].filter(a=>normalize(a.textContent)==='drew@slopestohope.org');
