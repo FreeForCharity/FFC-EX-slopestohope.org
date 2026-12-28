@@ -213,8 +213,8 @@ for(const route of [...publishedRoutes,...POLICY_ROUTES]){
   if(unsafeChromeCss.test(localCss))issues.push({path,error:'Page-local CSS must not override shared site chrome'});
  }
  const sharedChromeCss=await readFile(within(root,'/assets/static-compat.css'),'utf8');
- if(!/\.site-header\s+\.donate-menu\s*>\s*a\s*\{[^}]*background:\s*#203a58/i.test(sharedChromeCss))issues.push({path:'/assets/static-compat.css',error:'Shared Donate button background must use the approved lighter navy'});
- if(!/\.site-header\s+\.donate-menu\s*>\s*a\s*\{[^}]*color:\s*#fff\s*!important/i.test(sharedChromeCss))issues.push({path:'/assets/static-compat.css',error:'Shared Donate button text must remain white'});
+ if(!/\.site-header\s+\.donate-menu\s*>\s*a\s*\{[^}]*background:\s*#f4ce46/i.test(sharedChromeCss))issues.push({path:'/assets/static-compat.css',error:'Shared Donate button background must use the approved gold'});
+ if(!/\.site-header\s+\.donate-menu\s*>\s*a\s*\{[^}]*color:\s*#12243a\s*!important/i.test(sharedChromeCss))issues.push({path:'/assets/static-compat.css',error:'Shared Donate button text must remain dark navy'});
 }
 const consent=await readFile(within(root,'/assets/consent.js'),'utf8');
 for(const expected of ['GT-MKTP8299','G-XEWDW3TYVZ','granted','denied','slopesToHopeAnalyticsConsent','sth_analytics','cdn-cgi/rum'])if(!consent.includes(expected))issues.push({path:'/assets/consent.js',error:`Consent implementation missing ${expected}`});
