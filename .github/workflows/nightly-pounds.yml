@@ -192,7 +192,7 @@ jobs:
             const issues = await github.paginate(github.rest.issues.listForRepo, {...context.repo,state:'open',per_page:100});
             const incidents = [];
             if (process.env.SYNC_RESULT !== 'success') incidents.push(['sth-nightly-pounds-failure','Nightly collection sync needs attention','Authentication, validation, review, QA, merge, deployment, or live-value verification failed. Inspect the failed step; no protection was bypassed.']);
-            if (process.env.FUNDRAISING_WARNING === 'true') incidents.push(['sth-fundraising-warning','Fundraising differs from the website','The authoritative fundraising value differs from the website. Poundage updates remain independent; fundraising was not changed.']);
+            if (process.env.FUNDRAISING_WARNING === 'true') incidents.push(['sth-fundraising-warning','Fundraising total was not updated','The fundraising total in the Donor / Grantor List was not published because the entries in column D do not add up to it, or it is lower than the total on the website. Pounds still updated normally. Check that the Total row adds every entry.']);
             if (process.env.CREDENTIAL_EXPIRING === 'true') incidents.push(['sth-sync-credential-expiry','Collection sync credential expires within 14 days','Rotate the finite production GitHub credential through secure input before expiration. Never use the temporary pilot token.']);
             for (const [id,title,message] of incidents) {
               const marker = `<!-- ${id} -->`;

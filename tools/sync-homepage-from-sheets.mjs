@@ -23,18 +23,34 @@ function replaceExactlyOnce(source, pattern, makeReplacement, label) {
   check(matches.length === 1, label + ': expected exactly one matching field, found ' + matches.length);
   return source.replace(pattern, makeReplacement);
 }
-export function prepareEdits(html, inventory, fy27, lifetime, funds) {
+const FUNDRAISING_FIELD = /(\$)([\d,]+)( raised<\/span><span>\$)([\d,]+)( goal<\/span>(?:(?! raised).){0,1500}?data-value=")([\d.]+)(")/gs;
+const toNumber = label => Number(label.replaceAll(',', ''));
+
+// B1 of the donor sheet is a formula over a fixed row range, so an entry added
+// below that range would silently be left out. Column D lists every amount and
+// ends with the total: require the amounts to add up to it, to the cent.
+export function fundraisingReconciles(total, rows) {
+  const cells = rows.map(row => row?.[0]).filter(value => value !== undefined && value !== '');
+  if (cells.length < 2 || cells.some(value => typeof value !== 'number' || !Number.isFinite(value))) return false;
+  const listed = cells.slice(0, -1).reduce((sum, value) => sum + value, 0);
+  const cents = value => Math.round(value * 100);
+  return cents(cells.at(-1)) === cents(total) && cents(listed) === cents(total);
+}
+// Drew Roberts decision, Dec 28 2026: publish the fundraising total nightly too.
+// It is held back, with an alert, when the sheet does not add up or the total is
+// lower than the published one. A held total never blocks the collection figures.
+export function prepareEdits(html, inventory, fy27, lifetime, funds, fundsReconciled = true) {
   check(Number.isFinite(fy27) && fy27 >= 0, 'FY27 pounds invalid');
   check(Number.isFinite(lifetime) && lifetime >= fy27, 'Lifetime pounds invalid');
   check(Number.isFinite(funds) && funds >= 0, 'Fundraising total invalid');
 
-  // Fundraising is separately maintained. Validate its structure, but report
-  // divergence instead of blocking independent collection updates, as Drew
-  // explicitly authorized in STH-WEBSITE-SYNC-COMPLETE-20261026-08.
-  const fundraiser = [...html.matchAll(/\$([\d,]+) raised/g)];
-  check(fundraiser.length === 2, 'Expected desktop and mobile fundraising labels');
-  const fundraisingDiverged = fundraiser.some(label =>
-    Number(label[1].replaceAll(',', '')) !== Math.round(funds));
+  const labels = [...html.matchAll(/\$[\d,]+ raised/g)];
+  const fields = [...html.matchAll(FUNDRAISING_FIELD)];
+  check(labels.length === 2 && fields.length === 2, 'Expected desktop and mobile fundraising labels and bars');
+  check(fields.every(field => toNumber(field[4]) > 0), 'Fundraising goal invalid');
+  const roundedFunds = Math.round(funds);
+  const holdFunds = !fundsReconciled || fields.some(field => toNumber(field[2]) > roundedFunds);
+  const fundraisingLabel = holdFunds ? fields[0][2] : roundedFunds.toLocaleString('en-US');
 
   const lifeLabel = roundPounds(lifetime);
   const fyLabel = roundPounds(fy27);
@@ -47,7 +63,9 @@ export function prepareEdits(html, inventory, fy27, lifetime, funds) {
     [/(class="eael-progressbar eael-progressbar-circle"[^>]*data-count=")[\d.]+("(?:(?!class="eael-progressbar eael-progressbar-circle").){0,2500}?Goal:<br>[\d,]+\/20,000)/gs,
       (_m, a, b) => a + percent + b, 'homepage FY27 percentage'],
   ].reduce((text, [pattern, cb, label]) =>
-    replaceExactlyOnce(text, pattern, cb, label), html);
+    replaceExactlyOnce(text, pattern, cb, label), html)
+    .replace(FUNDRAISING_FIELD, (match, dollar, _raised, middle, goal, bar, _percent, end) => holdFunds ? match :
+      dollar + fundraisingLabel + middle + goal + bar + Math.min(100, 100 * funds / toNumber(goal)).toFixed(2) + end);
 
   // Inventory.json is a maintained migration baseline, not the authoritative
   // storage sheet; update only the two corresponding strings in its bodyText.
@@ -58,13 +76,13 @@ export function prepareEdits(html, inventory, fy27, lifetime, funds) {
     /(Goal:)[\d,]+(\/20,000)/g,
     (_m, a, b) => a + fyLabel + b, 'baseline FY27 goal');
   JSON.parse(updatedInventory);
-  return { html: updatedHtml, inventory: updatedInventory, fyLabel, lifeLabel, percent, fundraisingDiverged };
+  return { html: updatedHtml, inventory: updatedInventory, fyLabel, lifeLabel, percent, fundraisingLabel, fundraisingDiverged: holdFunds };
 }
 
 export async function readSheet(token, id, range, fetchImpl = fetch, render = 'UNFORMATTED_VALUE') {
   const allowed = new Map([
     [INVENTORY_ID, ['FY27!A1:B5', 'FY27!G7:H1000']],
-    [FUNDRAISING_ID, ['FY27!A1:B1']],
+    [FUNDRAISING_ID, ['FY27!A1:B1', 'FY27!D3:D1000']],
   ]);
   check(allowed.get(id)?.includes(range), 'Unapproved source or range');
   const url = 'https://sheets.googleapis.com/v4/spreadsheets/' +
@@ -120,10 +138,11 @@ export function verifyBaselineFormulas(formulas, values, fy27) {
 export async function synchronize({ token, dryRun = true, fetchImpl = fetch,
   htmlPath = 'public/index.html', invPath = 'migration/inventory.json' } = {}) {
   check(typeof token === 'string' && token.length > 0, 'Keyless Google Sheets access token missing');
-  const [summary, weights, fundRows, formulas] = await Promise.all([
+  const [summary, weights, fundRows, fundAmounts, formulas] = await Promise.all([
     readSheet(token, INVENTORY_ID, 'FY27!A1:B5', fetchImpl),
     readSheet(token, INVENTORY_ID, 'FY27!G7:H1000', fetchImpl),
     readSheet(token, FUNDRAISING_ID, 'FY27!A1:B1', fetchImpl),
+    readSheet(token, FUNDRAISING_ID, 'FY27!D3:D1000', fetchImpl),
     readSheet(token, INVENTORY_ID, 'FY27!G7:H1000', fetchImpl, 'FORMULA')
   ]);
   const rows = weights.map(row => [null, null, null, null, null, null, ...row]);
@@ -134,9 +153,10 @@ export async function synchronize({ token, dryRun = true, fetchImpl = fetch,
     'Fundraising label or numeric total invalid');
   const originalHtml = readFileSync(htmlPath, 'utf8');
   const originalInventory = readFileSync(invPath, 'utf8');
-  const edited = prepareEdits(originalHtml, originalInventory, fy27, lifetime, fundRows[0][1]);
+  const fundraisingReconciled = fundraisingReconciles(fundRows[0][1], fundAmounts);
+  const edited = prepareEdits(originalHtml, originalInventory, fy27, lifetime, fundRows[0][1], fundraisingReconciled);
   if (edited.fundraisingDiverged) {
-    console.warn('::warning::Fundraising total differs from the website; collection update continues.');
+    console.warn('::warning::Fundraising total held back: ' + (fundraisingReconciled ? 'it is lower than the published total' : 'the sheet entries do not add up to it') + '. Collection update continues.');
   }
   const changed = edited.html !== originalHtml || edited.inventory !== originalInventory;
   if (changed && !dryRun) {
@@ -144,7 +164,7 @@ export async function synchronize({ token, dryRun = true, fetchImpl = fetch,
     writeFileSync(invPath, edited.inventory);
   }
   return { changed, dryRun, fy27, lifetime, count,
-    fundraising: fundRows[0][1], publishedFY27: edited.fyLabel,
+    fundraising: fundRows[0][1], fundraisingReconciled, publishedFundraising: edited.fundraisingLabel, publishedFY27: edited.fyLabel,
     publishedLifetime: edited.lifeLabel, percent: edited.percent, fundraisingDiverged: edited.fundraisingDiverged };
 }
 if (process.argv[1]?.endsWith('sync-homepage-from-sheets.mjs')) {
