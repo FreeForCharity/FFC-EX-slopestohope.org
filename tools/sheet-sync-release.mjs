@@ -33,7 +33,9 @@ export function reviewGate({head, reviews, threads, checks, statuses}, expectedH
   return true;
 }
 export function unchangedSource(before, now) {
-  return ['fy27','lifetime','count','percent','publishedFundraising'].every(key => before[key] === now[key]);
+  // fundraisingDiverged turns true if the donor sheet stops adding up or drops
+  // after this release was prepared; stop then and retry on the next run.
+  return ['fy27','lifetime','count','percent','publishedFundraising','fundraisingDiverged'].every(key => before[key] === now[key]);
 }
 export function verifyPatHeaders(headers, now=Date.now()) {
   const scope=(headers['x-oauth-scopes']||'').split(',').map(s=>s.trim()).filter(Boolean);
