@@ -91,3 +91,11 @@ test('production PAT metadata rejects broader scope, expiry, and the temporary p
     {'github-authentication-token-expiration':'2026-11-03T00:00:33Z'},
   ]) assert.throws(()=>verifyPatHeaders({...good,...changes},now));
 });
+test('allowed diff checks the Our Story total too',()=>{
+  const storyInv=JSON.stringify({bodyText:'Since December 2023… 26,799 pounds - Collected and Redistributed Goal:5,943/20,000 Since December 2023, we have recovered and redistributed 26,799 pounds of clothing'});
+  const story='Since December 2023, we have recovered and redistributed <strong>26,799 pounds</strong>';
+  const source={fy27:5943.2,lifetime:26798.6,fundraising:9123.03};
+  assertAllowedDiff(html,storyInv,html,storyInv,source,{before:story,after:story});
+  assert.throws(()=>assertAllowedDiff(html,storyInv,html,storyInv,source,{before:story,after:story.replace('26,799','30,000')}));
+  assert.throws(()=>assertAllowedDiff(html,storyInv,html,storyInv,source,{before:story,after:story+'<script>x</script>'}));
+});
