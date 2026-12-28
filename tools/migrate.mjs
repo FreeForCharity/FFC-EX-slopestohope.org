@@ -1,3 +1,4 @@
+import {sharedCssHref} from './asset-version.mjs';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { mkdir, readFile, writeFile, stat, rm } from 'node:fs/promises';
 import { resolve, dirname, relative, isAbsolute } from 'node:path';
@@ -94,7 +95,7 @@ async function page(url) {
   const final=dom(html,'https://slopestohope.org'+u.pathname).window.document;
   sanitizeLegacyContent(final, u.pathname);
   sanitizeGiveWpContent(final, u.pathname);
-  const compatCSS=final.createElement('link');compatCSS.rel='stylesheet';compatCSS.href='/assets/static-compat.css';final.head.append(compatCSS);
+  const compatCSS=final.createElement('link');compatCSS.rel='stylesheet';compatCSS.href=sharedCssHref();final.head.append(compatCSS);
   const compatJS=final.createElement('script');compatJS.src='/assets/static-compat.js';final.body.append(compatJS);
   // Elementor also hides lightbox URLs inside base64 action settings. Plain
   // src/href rewriting cannot see them; decode, localize, and re-encode them.
