@@ -252,7 +252,8 @@ jobs:
           # (e.g., site uses NO cookies / NO analytics).
           SMOKE_REQUIRE_COOKIE_CONSENT: ${{ vars.SMOKE_REQUIRE_COOKIE_CONSENT }}
           # Donations are a first-class feature of the Slopes to Hope site.
-          # Colorado Gives is required for the Donate and Give Now buttons;
+          # Approved providers are Givebutter and RallyUp. Givebutter is required
+          # for the Donate and Give Now buttons (switched back from Colorado Gives on 2027-01-01);
           # RallyUp may be absent after the retired pledge button was removed.
           # SMOKE_DONATION_SCOPE may be set to "none" only if donations are intentionally disabled.
           SMOKE_DONATION_SCOPE: ${{ vars.SMOKE_DONATION_SCOPE }}
@@ -341,11 +342,11 @@ jobs:
 
             // Slopes to Hope's approved website fundraising providers.
             const PROVIDERS = [
-              { name: 'coloradogives', hosts: ['coloradogives.org'] },
+              { name: 'givebutter', hosts: ['givebutter.com'] },
               { name: 'rallyup', hosts: ['rallyup.com'] },
             ];
-            // Colorado Gives is the owner-approved Donate/Give Now destination.
-            const REQUIRED_PROVIDERS = ['coloradogives'];
+            // Givebutter is the owner-approved Donate/Give Now destination; RallyUp is approved but optional.
+            const REQUIRED_PROVIDERS = ['givebutter'];
             const donationSurfaces = await page.evaluate((providers) => {
               const out = [];
               const provOf = (u) => {
