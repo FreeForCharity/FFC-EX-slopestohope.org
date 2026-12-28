@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {pendingSyncPRs,reviewGate,unchangedSource,assertAllowedDiff,verifyPatHeaders,cleanupQueuedPR} from './sheet-sync-release.mjs';
 import {comparePublished,expectedFigures,verifyLive} from './verify-live-impact.mjs';
 import {verifyBaselineFormulas,verifyInventory} from './sync-homepage-from-sheets.mjs';
-const html='<b>26,799 pounds</b> - Collected and Redistributed $9,123 raised $9,123 raised <div class="eael-progressbar eael-progressbar-circle" data-count="29.72">Goal:<br>5,943/20,000';
+const html='<b>26,799 pounds</b> - Collected and Redistributed <span>$9,123 raised</span><span>$25,000 goal</span></span></div><div data-value="36.49"></div><span>$9,123 raised</span><span>$25,000 goal</span></span></div><div data-value="36.49"></div><div class="eael-progressbar eael-progressbar-circle" data-count="29.72">Goal:<br>5,943/20,000';
 const pass={head:'abc',reviews:[{user:{login:'copilot-pull-request-reviewer[bot]'},state:'COMMENTED',commit_id:'abc',body:'No open issues found.'}],threads:[],checks:[{name:'migration',status:'completed',conclusion:'success'},{name:'pnpm audit (production)',status:'completed',conclusion:'success'}],statuses:[]};
 test('duplicate pending releases are blocked, and unrelated PRs ignored',()=>{
   assert.equal(pendingSyncPRs([{state:'open',head:{ref:'automation/sheet-pounds-1'}},{state:'closed',head:{ref:'automation/sheet-pounds-2'}},{state:'open',head:{ref:'feature/else'}}]).length,1);
@@ -27,10 +27,12 @@ test('release requires QA, statuses, and unchanged head; Copilot review is advis
   ]) assert.equal(reviewGate(advisory,'abc'),true);
 });
 test('source freshness prevents a stale proposal being queued',()=>{
-  const a={fy27:5943.2,lifetime:26798.6,fundraising:9123.03,count:48,percent:'29.72'};
+  const a={fy27:5943.2,lifetime:26798.6,fundraising:9123.03,publishedFundraising:'9,123',count:48,percent:'29.72'};
   assert.equal(unchangedSource(a,{...a}),true);
-  for(const key of ['fy27','lifetime','count','percent'])assert.equal(unchangedSource(a,{...a,[key]:'changed'}),false);
-  assert.equal(unchangedSource(a,{...a,fundraising:10000}),true);
+  for(const key of ['fy27','lifetime','count','percent','publishedFundraising'])assert.equal(unchangedSource(a,{...a,[key]:'changed'}),false);
+  const published={...a,fundraisingDiverged:false},held={...a,fundraisingDiverged:true};
+  assert.equal(unchangedSource(published,held),false);
+  assert.equal(unchangedSource(held,{...held}),true);
 });
 test('allowed diff rejects a hidden unrelated change',()=>{
   const inv=JSON.stringify({bodyText:'Since December 2023… 26,799 pounds - Collected and Redistributed Goal:5,943/20,000'});
@@ -42,6 +44,8 @@ test('live verification rejects HTTP, deployment, layout, and numerical failures
   const expected=expectedFigures(html);
   assert.deepEqual(comparePublished(expected,html),expected);
   assert.throws(()=>comparePublished(expected,html.replace('26,799','26,798')));
+  assert.throws(()=>comparePublished(expected,html.replaceAll('$9,123','$9,122')));
+  assert.throws(()=>expectedFigures(html.replace('$9,123','$9,122')));
   await assert.rejects(verifyLive({expected,attempts:1,fetchImpl:async()=>({ok:false})}));
   await assert.rejects(verifyLive({expected,attempts:1,fetchImpl:async()=>({ok:true,text:async()=>html.replace('29.72','29.71')})}));
   let count=0;

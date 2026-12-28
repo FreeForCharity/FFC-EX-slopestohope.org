@@ -33,7 +33,9 @@ export function reviewGate({head, reviews, threads, checks, statuses}, expectedH
   return true;
 }
 export function unchangedSource(before, now) {
-  return ['fy27','lifetime','count','percent'].every(key => before[key] === now[key]);
+  // fundraisingDiverged turns true if the donor sheet stops adding up or drops
+  // after this release was prepared; stop then and retry on the next run.
+  return ['fy27','lifetime','count','percent','publishedFundraising','fundraisingDiverged'].every(key => before[key] === now[key]);
 }
 export function verifyPatHeaders(headers, now=Date.now()) {
   const scope=(headers['x-oauth-scopes']||'').split(',').map(s=>s.trim()).filter(Boolean);
@@ -44,7 +46,7 @@ export function verifyPatHeaders(headers, now=Date.now()) {
   return {expires:new Date(expires).toISOString(),expiring:expires-now<14*86400000};
 }
 export function assertAllowedDiff(html, inventory, editedHtml, editedInventory, source) {
-  const expected = prepareEdits(html, inventory, source.fy27, source.lifetime, source.fundraising);
+  const expected = prepareEdits(html, inventory, source.fy27, source.lifetime, source.fundraising, source.fundraisingReconciled);
   check(expected.html === editedHtml && expected.inventory === editedInventory, 'Diff contains an unauthorized field change');
 }
 function output(name, value) { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`); }
@@ -88,13 +90,14 @@ async function prepare() {
   const branch = PREFIX + process.env.GITHUB_RUN_ID;
   git('switch','-c',branch);
   git('add','--',...allowed);
-  git('commit','-m',`Update verified FY27 collection to ${source.publishedFY27} pounds`);
+  const title = `Update verified sheet totals: ${source.publishedFY27} pounds, $${source.publishedFundraising} raised`;
+  git('commit','-m',title);
   // gh's git credential helper reads GH_TOKEN from the environment; the token
   // is never interpolated into arguments, URLs, git config, or files.
   gh(['auth','setup-git']);
   git('push','origin',`HEAD:refs/heads/${branch}`);
-  const body = `Verified independently from authorized Google Sheets.\n\nFY27: ${source.publishedFY27} pounds; lifetime: ${source.publishedLifetime} pounds; progress: ${source.percent}%.\n\nOnly collection figures and their migration baseline change. Fundraising is separately maintained.\n\n<!-- sth-verified-pounds -->`;
-  const created = gh(['pr','create','--repo',REPO,'--base','main','--head',branch,'--title',`Update verified FY27 collection to ${source.publishedFY27} pounds`,'--body',body]).trim();
+  const body = `Verified independently from authorized Google Sheets.\n\nFY27: ${source.publishedFY27} pounds; lifetime: ${source.publishedLifetime} pounds; progress: ${source.percent}%.\n\nFundraising: $${source.publishedFundraising}${source.fundraisingDiverged ? ' (held at the published total; see the alert)' : ''}.\n\nOnly collection figures, their migration baseline, and the fundraising total and bar change.\n\n<!-- sth-verified-pounds -->`;
+  const created = gh(['pr','create','--repo',REPO,'--base','main','--head',branch,'--title',title,'--body',body]).trim();
   const number = Number(created.split('/').at(-1)); check(Number.isInteger(number), 'PR creation not confirmed');
   const state = {number,head:git('rev-parse','HEAD'),branch,source};
   writeFileSync('/tmp/sth-release.json', JSON.stringify(state)); output('pr',number);
