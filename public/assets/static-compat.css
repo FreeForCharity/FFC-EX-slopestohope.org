@@ -50,16 +50,16 @@
   height: 40px;
   min-height: 40px;
   padding: 4px 10px;
-  border: 1px solid #f4ce46;
+  border: 2px solid #12243a;
   border-radius: 6px;
-  background: #203a58;
-  color: #fff !important;
+  background: #f4ce46;
+  color: #12243a !important;
   font-weight: 700;
   line-height: 1.2;
 }
 .site-header .donate-menu > a:hover {
-  background: #2b4f74;
-  color: #fff !important;
+  background: #ffe078;
+  color: #12243a !important;
 }
 .site-header .buddyx-desktop-menu .donate-menu > a,
 .site-header .buddyx-mobile-menu .donate-menu > a {
@@ -68,12 +68,12 @@
   padding: 4px 10px !important;
 }
 .site-header .buddyx-desktop-menu .donate-menu > a {
-  height: auto !important;
-  min-height: 0 !important;
-  padding: 0 10px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
   line-height: 1.4 !important;
   align-self: center;
-  transform: translateY(24px);
+  transform: translateY(17px);
 }
 .site-header .donate-menu > a:focus-visible {
   outline: 3px solid #203a58;
