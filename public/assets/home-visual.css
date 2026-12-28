@@ -26,14 +26,14 @@ body.home .elementor-element.elementor-element-93d7298 a:focus-visible,
 .elementor-83 .elementor-element.elementor-element-67f7104>.elementor-widget-container{margin:0;padding:0}
 .sth-candid{display:flex;justify-content:center;width:100%;padding:16px 16px 20px}
 .sth-candid a{display:block;line-height:0;border-radius:3px}
-.sth-candid img{width:100px;height:100px;max-width:100%}
+.sth-candid img{width:125px;height:125px;max-width:100%}
 @media(max-width:767px){
 .elementor-83 .elementor-element.elementor-element-ddc038d.sth-fundraising,
 .elementor-83 .elementor-element.elementor-element-ddc038d.sth-impact-panel,
 .elementor-83 .elementor-element.elementor-element-ddc038d.sth-dropoff-panel,
 .elementor-83 .elementor-element.elementor-element-5b40ce9{margin-bottom:24px}
 .elementor-83 .elementor-element.elementor-element-9a60dfa.elementor-hidden-mobile{display:block}
-.sth-candid img{width:90px;height:90px}
+.sth-candid img{width:113px;height:113px}
 }
 .sth-newsletter-policy{display:block;width:max-content;max-width:100%;margin:0 auto;padding:10px 14px;min-height:44px;color:#12243a;text-decoration:underline}.sth-newsletter-policy:focus-visible{outline:3px solid #12243a;outline-offset:2px}
 /* Retire the duplicate mobile progress block below Partner; the shared total is above GIVE NOW. */
