@@ -96,3 +96,65 @@ body.home .elementor-element.elementor-element-93d7298 .elementskit-btn{color:va
 @media(min-width:1025px){.elementor-83 .sth-mission-panel .elementor-element.elementor-widget-image img{max-width:206px}}
 @media(min-width:768px) and (max-width:1024px){.elementor-83 .sth-mission-panel .elementor-element.elementor-element-363d2f5>.elementor-widget-wrap{margin-top:54px;padding-top:36px}}
 @media(max-width:767px){.elementor-83 .sth-mission-panel .elementor-element.elementor-widget-image img{max-width:262px}}
+/* "Since December 2023" and "Impact Goals & History" share one frame, with the two goals side by side. */
+.sth-impact-combined{box-sizing:border-box;width:100%;margin-bottom:32px;border:10px solid #006000;background:#f7f8fa}
+.elementor-83 .sth-impact-combined .elementor-element.elementor-element-c29c173{margin:0;border:0;padding-bottom:0}
+.elementor-83 .sth-impact-combined .elementor-element.elementor-element-ddc038d.sth-impact-panel{margin:0;padding:0 0 32px;border:0;border-radius:0;background:transparent;box-shadow:none}
+.sth-impact-combined .sth-impact-panel *{box-shadow:none!important}
+.sth-impact-combined .sth-impact-panel>.elementor-background-overlay{display:none}
+.sth-impact-combined .sth-impact-panel .elementor-column,
+.sth-impact-combined .sth-impact-panel .elementor-widget-wrap{background:transparent!important}
+.sth-impact-combined .sth-impact-section{justify-content:center;align-items:stretch;gap:0 24px;box-sizing:border-box;padding:0 40px}
+.sth-impact-combined .sth-impact-section::before{content:"";width:265px;max-width:60%;border-top:1px solid #000;margin:34px 20% 28px}
+.elementor-83 .sth-impact-combined .elementor-element.elementor-element-5722f67>.elementor-widget-container{margin:0;padding:0;border:0;border-radius:0;background:transparent;text-align:center}
+.elementor-83 .sth-impact-combined .elementor-element-5722f67 p{display:inline;margin:0 .1em}
+.elementor-83 .sth-impact-combined .elementor-element-5722f67 p,
+.elementor-83 .sth-impact-combined .elementor-element-5722f67 strong{font-family:Roboto,sans-serif;font-size:36px;font-weight:700;line-height:1.3;color:#13145d}
+.elementor-83 .sth-impact-combined .sth-impact-section>section.elementor-element.elementor-inner-section{box-sizing:border-box;flex:0 0 auto;width:calc(50% - 12px);margin:24px 0 0!important;padding:24px 16px;border:1px solid #d5d9e0;border-radius:12px;background:#fff}
+.sth-impact-combined .sth-impact-section>section>.elementor-container{flex-direction:column-reverse;justify-content:flex-end;max-width:none}
+.sth-impact-combined .sth-impact-section>section .elementor-column{width:100%;min-height:0}
+.sth-impact-combined .eael-progressbar-circle-half{border-color:#006000!important}
+@media(max-width:767px){
+.sth-impact-combined{margin-bottom:24px;border-width:6px}
+.elementor-83 .sth-impact-combined .elementor-element.elementor-element-7201d5a>.elementor-widget-container{margin-left:0;margin-right:0;padding-left:0;padding-right:0;text-align:center}
+.elementor-83 .sth-impact-combined .elementor-element-7201d5a p{font-size:min(28px,6.5vw);line-height:1.3;text-align:center}
+.sth-impact-combined .sth-impact-section{padding:0 12px}
+.sth-impact-combined .sth-impact-section::before{margin-top:12px;margin-bottom:20px}
+.elementor-83 .sth-impact-combined .elementor-element-5722f67 p,
+.elementor-83 .sth-impact-combined .elementor-element-5722f67 strong{font-size:26px}
+.elementor-83 .sth-impact-combined .sth-impact-section>section.elementor-element.elementor-inner-section{width:100%;margin-top:14px!important;padding:14px 10px}
+.sth-impact-combined .sth-impact-section>section>.elementor-container{flex-direction:row-reverse;flex-wrap:nowrap;align-items:center}
+.sth-impact-combined .sth-impact-section>section .elementor-column:has(.eael-progressbar){width:148px;flex:0 0 148px}
+.sth-impact-combined .sth-impact-section>section .elementor-column:not(:has(.eael-progressbar)){width:auto;flex:1 1 0;min-width:0}
+.sth-impact-combined .sth-impact-section .elementor-widget-wrap,
+.sth-impact-combined .sth-impact-section .elementor-inner-section .elementor-widget-container{margin:0!important;padding:0!important}
+.sth-impact-combined .sth-impact-section .elementor-inner-section p{font-size:16px;line-height:1.4;margin:0 0 6px}
+.sth-impact-combined .eael-progressbar-circle{width:140px!important;height:140px!important}
+.elementor-83 .sth-impact-combined .eael-progressbar-circle .eael-progressbar-title{font-size:15px!important;line-height:1.35!important;letter-spacing:0!important}
+}
+@media(max-width:350px){
+.elementor-83 .sth-impact-combined .elementor-element-5722f67 p,
+.elementor-83 .sth-impact-combined .elementor-element-5722f67 strong{font-size:22px}
+.sth-impact-combined .sth-impact-section>section .elementor-column:has(.eael-progressbar){width:122px;flex-basis:122px}
+.sth-impact-combined .eael-progressbar-circle{width:118px!important;height:118px!important}
+.elementor-83 .sth-impact-combined .eael-progressbar-circle .eael-progressbar-title{font-size:12px!important}
+.sth-impact-combined .sth-impact-section .elementor-inner-section p{font-size:15px}
+}
+@media(min-width:768px) and (max-width:1024px){
+.elementor-83 .sth-impact-combined .elementor-element-7201d5a p{font-size:40px;line-height:1.3}
+.elementor-83 .sth-impact-combined .eael-progressbar-circle .eael-progressbar-title{font-size:22px}
+.elementor-83 .sth-impact-combined .sth-impact-section .elementor-inner-section p{font-size:18px;line-height:1.5}
+}
+/* Green marks the current season; gold marks last season's exceeded goal. */
+.elementor-83 .sth-impact-combined .elementor-element-1c185ed{display:none}
+.elementor-83 .sth-impact-combined .elementor-element.elementor-element-7201d5a{margin-bottom:24px}
+.elementor-83 .sth-impact-combined .sth-impact-section .sth-season-label{box-sizing:border-box;width:max-content;max-width:100%;margin:0 auto 14px!important;padding:7px 18px;border-radius:999px;font-family:Roboto,sans-serif;font-size:18px!important;font-weight:700;line-height:1.3!important;text-align:center}
+.elementor-83 .sth-impact-combined .sth-season--now .sth-season-label{background:#006000;color:#fff}
+.elementor-83 .sth-impact-combined .sth-season--past .sth-season-label{background:#f4ce46;color:#12243a}
+.elementor-83 .sth-impact-combined .sth-impact-section>section.elementor-element.elementor-inner-section.sth-season--now{border:3px solid #006000}
+.elementor-83 .sth-impact-combined .sth-impact-section>section.elementor-element.elementor-inner-section.sth-season--past{border:3px solid #e0b021;background:#fffbea}
+.sth-impact-combined .sth-season--past .eael-progressbar-circle-half{border-color:#e0b021!important}
+@media(max-width:767px){.elementor-83 .sth-impact-combined .sth-impact-section .sth-season-label{margin-bottom:10px!important;font-size:16px!important}}
+.elementor-83 .sth-impact-combined .sth-impact-section .sth-season-win{margin:0 0 12px!important;font-family:Roboto,sans-serif;font-size:24px!important;font-weight:700;line-height:1.3!important;text-align:center;color:#12243a}
+@media(max-width:767px){.elementor-83 .sth-impact-combined .sth-impact-section .sth-season-win{margin-bottom:6px!important;font-size:17px!important}}
+@media(max-width:350px){.elementor-83 .sth-impact-combined .sth-impact-section .sth-season-win{font-size:15px!important}}
