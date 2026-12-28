@@ -129,6 +129,8 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
+    flex: 0 0 auto;
+    width: auto;
     min-height: 44px;
     margin-right: 2px;
     padding: 0 12px;
