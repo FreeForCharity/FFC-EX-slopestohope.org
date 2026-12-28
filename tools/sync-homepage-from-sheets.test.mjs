@@ -100,6 +100,9 @@ test('a changed write followed by an identical run is a no-change operation; den
     const before=[readFileSync(htmlPath),readFileSync(invPath)];
     assert.equal((await synchronize(options)).changed,false);
     assert.deepEqual([readFileSync(htmlPath),readFileSync(invPath)],before);
+    const noAmounts=async address=>decodeURIComponent(address).includes('D3:D1000')?{ok:false,status:500}:fetchImpl(address);
+    const heldRun=await synchronize({...options,fetchImpl:noAmounts});
+    assert.equal(heldRun.fundraisingDiverged,true);assert.equal(heldRun.publishedFY27,'5,839');
     await assert.rejects(synchronize({...options,fetchImpl:async()=>({ok:false,status:403})}));
     assert.deepEqual([readFileSync(htmlPath),readFileSync(invPath)],before);
   }finally{assert.ok(dir.startsWith(join(tmpdir(),'sth-sync-test-')));rmSync(dir,{recursive:true,force:true});}

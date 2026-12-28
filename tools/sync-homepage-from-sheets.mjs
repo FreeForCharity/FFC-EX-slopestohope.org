@@ -142,7 +142,8 @@ export async function synchronize({ token, dryRun = true, fetchImpl = fetch,
     readSheet(token, INVENTORY_ID, 'FY27!A1:B5', fetchImpl),
     readSheet(token, INVENTORY_ID, 'FY27!G7:H1000', fetchImpl),
     readSheet(token, FUNDRAISING_ID, 'FY27!A1:B1', fetchImpl),
-    readSheet(token, FUNDRAISING_ID, 'FY27!D3:D1000', fetchImpl),
+    // A failed read here only holds fundraising; it must not stop the pounds.
+    readSheet(token, FUNDRAISING_ID, 'FY27!D3:D1000', fetchImpl).catch(() => []),
     readSheet(token, INVENTORY_ID, 'FY27!G7:H1000', fetchImpl, 'FORMULA')
   ]);
   const rows = weights.map(row => [null, null, null, null, null, null, ...row]);
