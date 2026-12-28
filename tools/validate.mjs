@@ -43,7 +43,7 @@ for(const r of publishedRoutes){
   bodyText=bodyText.replaceAll('drew@slopestohope.org','drew@slopestohope.com');
  }
  if(r.path==='/'){
-  bodyText=bodyText.replaceAll('$12,448 raised$25,000 goal','$8,068.03');
+  bodyText=bodyText.replace(/\$[\d,]+ raised\$25,000 goal/g,'$8,068.03');
   if(d.querySelector(`[data-id="cee4ba4"],a[href="${REMOVED_HOME_PLEDGE_URL}"]`))issues.push({path:r.path,error:'Retired Pledge-per-Pound homepage button returned'});
   if(d.querySelector(`a[href="${REMOVED_HOME_CONNECT_BRECK_URL}"]`))issues.push({path:r.path,error:'Retired Connect Breck drop-off location returned'});
   if(d.querySelector('.sth-hero a[href="/gallery/"],.eael-wrapper-link-5a53669d[href="/gallery/"]'))issues.push({path:r.path,error:'Homepage hero must not be a Gallery navigation target'});

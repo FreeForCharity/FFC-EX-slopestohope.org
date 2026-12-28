@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareEdits, verifyInventory, synchronize } from './sync-homepage-from-sheets.mjs';
+import { prepareEdits, verifyInventory, synchronize, fundraisingReconciles } from './sync-homepage-from-sheets.mjs';
 import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 const html = '<b>26,620 pounds</b> - Collected and Redistributed' +
-  ' <span>$9,123 raised</span><span>$9,123 raised</span>' +
+  '<span>$9,123 raised</span><span>$25,000 goal</span></span></div><div data-value="36.49"></div>'.repeat(2) +
   '<div class="eael-progressbar eael-progressbar-circle" data-count="28.82">' +
   '<div class="eael-progressbar-circle-pie"></div>' +
   '<div class="eael-progressbar-title">' +
@@ -32,15 +32,32 @@ test('stops on unexpected or duplicate fields', () => {
   assert.throws(() => prepareEdits(html.replace('Goal:<br>', 'BAD'),
     inventory, 5839.3, 26694.7, 9123.03));
   assert.throws(() => prepareEdits(html, inventory, 5839.3, 26694.7, NaN));
-  assert.throws(() => prepareEdits(html.replace('<span>$9,123 raised</span>', ''),
+  assert.throws(() => prepareEdits(html.replace('$9,123 raised', ''),
     inventory, 5839.3, 26694.7, 9123.03));
 });
-test('fundraising divergence is reported without changing fundraising or blocking collection', () => {
-  const result = prepareEdits(html, inventory, 5839.3, 26694.7, 10000);
-  assert.equal(result.fundraisingDiverged, true);
-  assert.equal((result.html.match(/\$9,123 raised/g) || []).length, 2);
-  assert.match(result.html, /26,695 pounds/);
-  assert.equal(prepareEdits(html, inventory, 5839.3, 26694.7, 9123).fundraisingDiverged, false);
+test('a higher verified fundraising total updates both labels and both bars', () => {
+  const result = prepareEdits(html, inventory, 5839.3, 26694.7, 17448.03);
+  assert.equal(result.fundraisingDiverged, false);
+  assert.equal((result.html.match(/\$17,448 raised/g) || []).length, 2);
+  assert.equal((result.html.match(/data-value="69\.79"/g) || []).length, 2);
+  assert.equal((prepareEdits(html, inventory, 5839.3, 26694.7, 30000).html.match(/data-value="100\.00"/g) || []).length, 2);
+});
+test('an unreconciled or lower fundraising total is held without blocking collection', () => {
+  for (const result of [prepareEdits(html, inventory, 5839.3, 26694.7, 17448.03, false),
+    prepareEdits(html, inventory, 5839.3, 26694.7, 5000)]) {
+    assert.equal(result.fundraisingDiverged, true);
+    assert.equal(result.fundraisingLabel, '9,123');
+    assert.equal((result.html.match(/\$9,123 raised/g) || []).length, 2);
+    assert.equal((result.html.match(/data-value="36\.49"/g) || []).length, 2);
+    assert.match(result.html, /26,695 pounds/);
+  }
+});
+test('fundraising must equal the sum of every listed amount', () => {
+  assert.equal(fundraisingReconciles(1178.03, [[1000], [178.03], [], [1178.03]]), true);
+  assert.equal(fundraisingReconciles(1178.03, [[1000], [178.03], [50], [1178.03]]), false);
+  assert.equal(fundraisingReconciles(1178.03, [[1000], [178.03], [1178.03], [50]]), false);
+  assert.equal(fundraisingReconciles(1178.03, [[1000], ['178.03'], [1178.03]]), false);
+  assert.equal(fundraisingReconciles(1178.03, []), false);
 });
 test('validates independent sum, historical baseline, and source layout', () => {
   const summary = [[],[],['FY27 Total', 5839.3],[],['Overall',26694.7]];
@@ -74,7 +91,7 @@ test('a changed write followed by an identical run is a no-change operation; den
   const fetchImpl=async address=>{
     const url=new URL(address),range=decodeURIComponent(url.pathname.split('/values/')[1]);
     const values=range==='FY27!A1:B5'?[[],[],['FY27 Total',5839.3],[],['Overall',26694.7]]:
-      range==='FY27!A1:B1'?[['Total for Website',9123.03]]:url.searchParams.get('valueRenderOption')==='FORMULA'?formulas:weights;
+      range==='FY27!A1:B1'?[['Total for Website',9123.03]]:range==='FY27!D3:D1000'?[[9000],[123.03],[],[9123.03]]:url.searchParams.get('valueRenderOption')==='FORMULA'?formulas:weights;
     return {ok:true,json:async()=>({values})};
   };
   try {
